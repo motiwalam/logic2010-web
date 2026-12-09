@@ -213,5 +213,7 @@ problems in the correct state, every worked example (`options: eg`, including th
 with errors, such as Deriv 1.003Err) and the headings left with nothing under them, but keeps the
 open problem, so finishing one does not make it vanish. It combines with the search, and the
 setting is one for all modules, remembered in the browser (localStorage).
-While it is on, Next and Previous step through the rows it shows (`nextProblem`), so they do not
+A row is a worked example when its record has the eg option or the course's record of that name
+has it (`problemRows.ts`), as Delete and the badge decide: a saved copy that lost the option is
+still hidden. While it is on, Next and Previous step through the rows it shows (`nextProblem`), so they do not
 open a hidden problem, which would then stay in the list as the open one.
