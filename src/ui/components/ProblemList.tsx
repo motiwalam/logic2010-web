@@ -130,8 +130,13 @@ export function defaultCountLabel(query: string, all: readonly ProblemRow[], sho
   return s;
 }
 
-/** The problem after `current` in the list (skipping headings), or null. */
-export function nextProblem(rows: readonly ProblemRow[], current: string | null, delta = 1): string | null {
+/**
+ * The problem after `current` in the list (skipping headings), or null. With "Incomplete only"
+ * on (incompleteOnly: by default the remembered setting), it steps through the rows the list
+ * shows, so Next does not open a completed problem or a worked example.
+ */
+export function nextProblem(rows: readonly ProblemRow[], current: string | null, delta = 1, incompleteOnly = loadIncompleteOnly()): string | null {
+  if (incompleteOnly) rows = onlyIncomplete(rows, current);
   const problems = rows.filter((r): r is Extract<ProblemRow, { kind: 'problem' }> => r.kind === 'problem');
   if (problems.length === 0) return null;
   const i = problems.findIndex((p) => p.id === current);

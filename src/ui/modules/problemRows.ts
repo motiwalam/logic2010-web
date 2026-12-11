@@ -11,6 +11,19 @@ export function problemName(set: ProblemSet, index: number): string {
   return TaggedRecord.nameOf(set.getRecordAt(index)) ?? String(index);
 }
 
+/**
+ * Whether the problem at index is a worked example: its record says so, or the course's record
+ * of the same name does (as for Delete and the badge), so a saved copy that lost the eg option
+ * still counts as one.
+ */
+function isExample(set: ProblemSet, index: number): boolean {
+  const record = new TaggedRecord(set.getRecordAt(index) ?? '');
+  if (ProblemSet.isExample(record)) return true;
+  const name = record.getName();
+  const course = name == null ? null : set.exercises?.getRecord(name);
+  return course != null && ProblemSet.isExample(new TaggedRecord(course));
+}
+
 function toRows(model: ProblemListModel, rows: ProblemListModel['rows'], set: ProblemSet, counts: ProblemCounts | null): ProblemRow[] {
   return rows.map((r) =>
     r.kind === 'heading'
@@ -23,7 +36,7 @@ function toRows(model: ProblemListModel, rows: ProblemListModel['rows'], set: Pr
           state: r.state,
           restricted: r.restricted,
           counted: counts ? counts.counted[r.index] : true,
-          example: ProblemSet.isExample(new TaggedRecord(set.getRecordAt(r.index) ?? '')),
+          example: isExample(set, r.index),
         },
   );
 }
