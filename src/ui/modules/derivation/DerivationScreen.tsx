@@ -21,9 +21,11 @@ import { expandDerivation, ExpandError } from '../../../engine/modules/derivatio
 import { tidyDerivation } from '../../../engine/modules/derivation/tidyDerivation';
 import { LPDerivation } from '../../../engine/modules/derivation/LPDerivation';
 import * as ops from '../../../engine/modules/derivation/problemOperations';
+import { copyDerivation, findSolvedTwins } from '../../../engine/modules/derivation/copyDerivation';
 import { HeadlessDialogs } from '../../../engine/modules/derivation/QueryDialog';
 import type { Applicable } from '../../../engine/modules/derivation/DerivationRulesView';
-import { ProblemListModel } from '../../../engine/problems/ProblemList';
+import { ProblemListModel, stripFirstWord } from '../../../engine/problems/ProblemList';
+import { ProblemSet } from '../../../engine/problems/ProblemSet';
 import { STATE_CODES, STATE_CORRECT } from '../../../engine/problems/ProblemEntry';
 import { ErrorRef, Message } from '../../../engine/program/Message';
 import { selectorMatches } from '../../../engine/program/LogicProgram';
@@ -196,6 +198,67 @@ function DerivationWork({ ws, saved, persist, props }: { ws: DerivationWorkspace
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newParam]);
 
+  // ---- a problem with the same argument as a completed one: offer to copy its derivation ----
+
+  /** Problems whose offer was turned down (by name), not offered again in this session. */
+  const declinedCopies = useRef(new Set<string>());
+  /** The problem whose offer is showing (an open effect may run twice). */
+  const offering = useRef<string | null>(null);
+
+  const offerCopy = async (i: number) => {
+    if (readOnly || m.dontChange || m.problemIndex !== i) return;
+    const entry = ws.problems.getEntryAt(i);
+    const name = m.problemTitle;
+    if (entry == null || name == null || entry.state === STATE_CORRECT || declinedCopies.current.has(name) || offering.current === name) return;
+    const twins = findSolvedTwins(ws, i);
+    if (twins.length === 0) return;
+    const twin = twins[0];
+    // as in the problem list: an exercise without its first word ("Deriv 3.023" -> "3.023")
+    const short = (n: string) => (ProblemSet.lookupName(ws.problems.exercises, n) != null ? stripFirstWord(n) : n);
+    offering.current = name;
+    const others = twins.slice(1).map((t) => short(t.name));
+    const ok = await dialogs.confirm({
+      title: 'You have already solved this argument',
+      body: (
+        <>
+          <p>
+            {short(new TaggedRecord(ws.problems.getRecordAt(i)).getName() ?? name)} has the same premises and conclusion as <b>{short(twin.name)}</b>, which you have completed
+            {others.length > 0 ? ` (as have ${others.join(', ')})` : ''}. Copy its derivation here?
+          </p>
+          {twin.reordered && <p>The premises come in another order: the premise references (PR1, PR2, …) are renumbered to this problem’s order.</p>}
+          {ops.hasWork(m) && <p>This replaces your work on this problem.</p>}
+        </>
+      ),
+      confirmLabel: 'Copy derivation',
+      cancelLabel: 'Not now',
+    }).finally(() => (offering.current = null));
+    if (!ok) {
+      declinedCopies.current.add(name);
+      return;
+    }
+    if (m.problemIndex !== i) return;
+    let copied = false;
+    await run(async () => {
+      const record = copyDerivation(ws.problems.getRecordAt(i)!, ws.problems.getRecordAt(twin.index)!, twin.premiseMap);
+      if (record == null) return;
+      m.loadProblem(record);
+      m.problemIndex = i;
+      await m.check();
+      await ops.saveProblemRecord(m, m.saveProblem());
+      copied = true;
+    });
+    if (!copied) {
+      dialogs.notify('The derivation could not be copied.', { tone: 'error' });
+      return;
+    }
+    persist();
+    const s = m.titleState.status;
+    dialogs.notify(`Copied the derivation of ${short(twin.name)}: ${s === 'Correct' ? 'correct here too.' : 'it does not check here; see the lines marked.'}`, {
+      tone: s === 'Correct' ? 'success' : 'info',
+    });
+    editorRef.current?.focusCurrent();
+  };
+
   // open the problem named in the URL
   useEffect(() => {
     if (newParam != null) return;
@@ -223,6 +286,7 @@ function DerivationWork({ ws, saved, persist, props }: { ws: DerivationWorkspace
       }
       m.changed();
       requestAnimationFrame(() => editorRef.current?.focusCurrent());
+      await offerCopy(i);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.problem, ws, newParam]);

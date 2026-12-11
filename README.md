@@ -21,6 +21,9 @@ modules: Symbolization, Parsing, Truth Tables, Derivations, Invalidity and Recog
   lines; notation), after showing what will change.
 - **Statistics** (Derivations): each completed derivation's length (lines entered, then a small expanded count)
   in the problem list, and a sortable table of lengths, stack depth and Show lines.
+- **Same argument, already solved** (Derivations): opening a problem whose premises (in any
+  order) and conclusion are those of a problem you have completed, such as 3.023 and 3.038, offers
+  to copy that derivation, with the premise references renumbered to the problem's order.
 - **Incomplete only** (every module): a toggle under the problem search that shows only the
   problems not completed yet, without worked examples (the open problem stays); Next and Previous follow it; remembered in the browser.
 
