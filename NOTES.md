@@ -217,3 +217,19 @@ A row is a worked example when its record has the eg option or the course's reco
 has it (`problemRows.ts`), as Delete and the badge decide: a saved copy that lost the option is
 still hidden. While it is on, Next and Previous step through the rows it shows (`nextProblem`), so they do not
 open a hidden problem, which would then stay in the list as the open one.
+
+## Web-only feature: copying a derivation to a problem with the same argument
+
+Some problems have the same argument under two names (Deriv 3.023 and 3.038, 1.011 and 1.108 T8,
+the practice exam pairs 1.7xx and 1.8xx, ...), and a student's work can hold a problem under
+another name than the course's (chapter 5 is named differently in the two notations' files, e.g.
+`Deriv 5.005 Ex38i` and `Deriv 5.005`). Every problem of the work counts, not only the course's.
+Opening one that is not completed, when another
+with the same conclusion and the same premises (identical formulas, in any order) is, offers to
+copy that derivation (`copyDerivation.ts`, `DerivationScreen.tsx`). The copy keeps the open
+problem's name, problem line and fields (its options and restrictions come from the course data
+by name), takes the solved problem's lines, and renumbers the premise references: `PRn` in
+justifications, cancel lines and Show commands, and the premise chosen for a plain `PR` (a cached
+`2:i` justification). It is then checked and saved, so a copy that breaks one of the problem's own
+restrictions shows its errors. Worked examples are never sources, and are never offered a copy.
+"Not now" is remembered for the session.
