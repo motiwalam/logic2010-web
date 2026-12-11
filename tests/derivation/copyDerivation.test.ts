@@ -1,8 +1,12 @@
 // Copying a completed derivation into a problem with the same argument (copyDerivation.ts).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { TaggedRecord } from '../../src/engine/data/TaggedRecord';
 import { copyDerivation, findSolvedTwins, renumberPremises } from '../../src/engine/modules/derivation/copyDerivation';
+import { DerivationConfig } from '../../src/engine/modules/derivation/DerivationConfig';
 import { getProblemStatement, removeWork } from '../../src/engine/modules/derivation/DerivationProblemSet';
+import { DerivationWorkspace } from '../../src/engine/modules/derivation/DerivationWorkspace';
 import { STATE_CORRECT } from '../../src/engine/problems/ProblemEntry';
 import { ArgumentParser } from '../../src/engine/rules/ArgumentParser';
 import { loadDerivation, RecordingDialogs, windowModule } from './support';
@@ -59,3 +63,30 @@ test('every completed derivation of the student work checks when copied into its
   expect(tried).toBeGreaterThan(20);
   expect(failed).toEqual([]);
 }, 120000);
+
+test('a problem of the work under another name (e.g. the other notation\'s name) is a twin both ways', async () => {
+  await loadDerivation(1, false);
+  const work = readFileSync(join(__dirname, '../fixtures/core/student-derivation.rec'), 'utf8');
+  // the student's own record of 1.011's argument under another name, written as notation 2's file has it
+  const text = work.replace(/\n\n/, '\n\nproblem: Deriv 1.011 mine\nstatement: " .: (P->(Q->R))->(Q->(P->R))"\nend-box:\n\n');
+  const ws = await DerivationWorkspace.open(await DerivationConfig.load(), { fileName: 'derivation.rec', text });
+  const course = ws.problems.indexOfName('Deriv 1.011');
+  const mine = ws.problems.indexOfName('Deriv 1.011 mine');
+  expect(ws.problems.getEntryAt(course)!.state).toBe(STATE_CORRECT);
+  const copyInto = async (to: number, from: string) => {
+    const t = findSolvedTwins(ws, to).find((x) => x.name === from)!;
+    expect(t).toBeDefined();
+    const m = windowModule(ws, new RecordingDialogs());
+    m.loadProblem(copyDerivation(ws.problems.getRecordAt(to)!, ws.problems.getRecordAt(t.index)!, t.premiseMap)!);
+    m.problemIndex = to;
+    expect(await m.checkProblem()).toBe(true);
+    return m;
+  };
+  const m = await copyInto(mine, 'Deriv 1.011');
+  ws.problems.replaceProblem(m.saveProblem(), mine);
+  await ws.updateState(ws.problems.getEntryAt(mine)!);
+  const e = ws.problems.getEntryAt(course)!;
+  e.name = removeWork(new TaggedRecord(e.name))!;
+  e.state = 0;
+  await copyInto(course, 'Deriv 1.011 mine');
+}, 60000);
