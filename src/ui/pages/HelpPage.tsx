@@ -1,4 +1,3 @@
-import { useNotation } from '../app/notation';
 import { formatShortcut } from '../components/shortcuts';
 import { useEngine } from '../engine/engine';
 import { helpFor, textbookChapters } from '../help';
@@ -19,9 +18,8 @@ const FORMULA_KEYS: [string, string, string][] = [
 
 export function HelpPage() {
   const engine = useEngine();
-  const notation = useNotation();
   const ready = engine.status === 'ready';
-  const chapters = textbookChapters(notation);
+  const chapters = textbookChapters();
   return (
     <main id="main" className="page help">
       <div className="page-head">
@@ -63,21 +61,19 @@ export function HelpPage() {
         </p>
       </section>
 
-      {chapters.length > 0 && (
-        <section className="help-section" aria-labelledby="help-text">
-          <h2 id="help-text">The textbook</h2>
-          <p className="muted small">Terence Parsons, An Exposition of Symbolic Logic with Kalish-Montague derivations (notation 2).</p>
-          <ul className="doc-list">
-            {chapters.map((c) => (
-              <li key={c.url}>
-                <a href={c.url} target="_blank" rel="noopener">
-                  {c.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section className="help-section" aria-labelledby="help-text">
+        <h2 id="help-text">The textbook</h2>
+        <p className="muted small">Terence Parsons, An Exposition of Symbolic Logic with Kalish-Montague derivations.</p>
+        <ul className="doc-list">
+          {chapters.map((c) => (
+            <li key={c.url}>
+              <a href={c.url} target="_blank" rel="noopener">
+                {c.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="help-section" aria-labelledby="help-general">
         <h2 id="help-general">The program</h2>

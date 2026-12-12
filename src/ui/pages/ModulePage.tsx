@@ -2,7 +2,7 @@
 // (or its placeholder), for your own work or, read-only, someone else's.
 
 import { Component, Suspense, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
-import { workPath, type ModuleId } from '../../workspace/paths';
+import type { ModuleId } from '../../workspace/paths';
 import type { WorkSource } from '../../workspace/source';
 import { useServices, useWorkRevision } from '../app/context';
 import { exportModule, forkFlow, importFlow, resetFlow } from '../app/workActions';
@@ -49,31 +49,29 @@ export function ModulePage({ moduleId, problem, source, owner }: { moduleId: str
 
   if (!info) return <NotFoundPage />;
   const def = getModule(info.id);
-  const notation = engine.notation;
 
   const openProblem = (name: string | null, opts?: { replace?: boolean }) =>
     navigate(owner ? { name: 'person', username: owner, module: info.id, problem: name } : { name: 'module', module: info.id, problem: name }, opts);
 
   const helpItems: MenuItem[] = engine.status === 'ready' ? helpFor(info.id as ModuleId).map((d) => ({ label: d.title, description: d.about, href: d.url, external: true })) : [];
-  const chapters = engine.status === 'ready' ? textbookChapters(notation) : [];
+  const chapters = engine.status === 'ready' ? textbookChapters() : [];
 
   const workItems: (MenuItem | 'separator')[] = readOnly
     ? [
-        { label: `Export ${owner}'s ${info.workFile}`, onSelect: () => exportModule(work, notation, info.id) },
-        { label: `Fork into my workspace`, onSelect: () => void forkFlow(services.store, services.own, work, notation) },
+        { label: `Export ${owner}'s ${info.workFile}`, onSelect: () => exportModule(work, info.id) },
+        { label: `Fork into my workspace`, onSelect: () => void forkFlow(services.store, services.own, work) },
       ]
     : [
-        { label: `Export ${info.workFile}`, description: 'Download this module’s work file (the desktop program reads it too).', onSelect: () => exportModule(work, notation, info.id) },
-        { label: 'Import a work file…', description: 'Replace this module’s work with a .rec file.', onSelect: () => void importFlow(services.store, services.own, notation, undefined, info.id) },
+        { label: `Export ${info.workFile}`, description: 'Download this module’s work file (the desktop program reads it too).', onSelect: () => exportModule(work, info.id) },
+        { label: 'Import a work file…', description: 'Replace this module’s work with a .rec file.', onSelect: () => void importFlow(services.store, services.own, undefined, info.id) },
         'separator',
-        { label: 'Start this module over…', danger: true, onSelect: () => void resetFlow(services.store, services.own, notation, info.id) },
+        { label: 'Start this module over…', danger: true, onSelect: () => void resetFlow(services.store, services.own, info.id) },
       ];
 
   const props: ModuleProps = {
     work,
     readOnly,
-    notation,
-    workPath: workPath(notation, info.workFile),
+    workPath: info.workFile,
     problem,
     openProblem,
     dialogs,
@@ -101,7 +99,7 @@ export function ModulePage({ moduleId, problem, source, owner }: { moduleId: str
           <span>
             You are viewing <strong>{owner}</strong>’s work. It is read-only.
           </span>
-          <button type="button" className="btn btn-small btn-primary" onClick={() => void forkFlow(services.store, services.own, work, notation)}>
+          <button type="button" className="btn btn-small btn-primary" onClick={() => void forkFlow(services.store, services.own, work)}>
             Fork into my workspace
           </button>
           <Link to={{ name: 'module', module: info.id, problem }} className="btn btn-small">

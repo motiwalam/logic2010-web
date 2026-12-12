@@ -100,9 +100,9 @@ describe.each([1, 2] as const)('notation %i', (syntax) => {
     };
     const der = await text(0);
     const tru = await text(5);
-    const off = [(await derivationModule.summarize!(der, { notation: syntax })).total, (await truthModule.summarize!(tru, { notation: syntax })).total];
+    const off = [(await derivationModule.summarize!(der)).total, (await truthModule.summarize!(tru)).total];
     setExcludeBlueBookProblems(true);
-    const on = [(await derivationModule.summarize!(der, { notation: syntax })).total, (await truthModule.summarize!(tru, { notation: syntax })).total];
+    const on = [(await derivationModule.summarize!(der)).total, (await truthModule.summarize!(tru)).total];
     expect([off[0]! - on[0]!, off[1]! - on[1]!]).toEqual([48, 9]);
   });
 });

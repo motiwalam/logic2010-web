@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { api, type UserListing, type WorkFileMeta } from '../../sync/api';
-import { parseWorkPath } from '../../workspace/paths';
 import { apiErrorText } from '../app/accountFlows';
 import { useWorkspace } from '../app/context';
 import { MODULE_CATALOG } from '../modules/registry';
@@ -20,24 +19,16 @@ export function relativeTime(iso: string): string {
   return new Date(t).toLocaleDateString(undefined, { dateStyle: 'medium' });
 }
 
-/** Per-module progress from a user's file list (both notations added up). */
+/** Per-module progress from a user's file list. */
 export function progressByModule(files: readonly WorkFileMeta[]) {
   return MODULE_CATALOG.map((m) => {
-    let completed = 0;
-    let total = 0;
-    let has = false;
-    let known = false;
-    for (const f of files) {
-      const p = parseWorkPath(f.path);
-      if (!p || p.file !== m.workFile) continue;
-      has = true;
-      if (typeof f.summary.completed === 'number') {
-        completed += f.summary.completed;
-        known = true;
-      }
-      if (typeof f.summary.total === 'number') total += f.summary.total;
-    }
-    return { module: m, has, completed: known ? completed : null, total };
+    const f = files.find((x) => x.path === m.workFile);
+    return {
+      module: m,
+      has: f != null,
+      completed: typeof f?.summary.completed === 'number' ? f.summary.completed : null,
+      total: typeof f?.summary.total === 'number' ? f.summary.total : 0,
+    };
   });
 }
 

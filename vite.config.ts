@@ -2,12 +2,15 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { cpSync, existsSync, readFileSync, statSync } from 'node:fs';
-import { join, normalize } from 'node:path';
+import { join, normalize, sep } from 'node:path';
 
 // The course data files (data/) are served as-is at <base>/data/ and read by the engine
-// at runtime, exactly as the desktop program reads them.
+// at runtime, exactly as the desktop program reads them. The site uses notation 2 only, so
+// data/syntax1/ (kept for the engine's tests) is not served.
 function courseData(): Plugin {
   const dataDir = join(__dirname, 'data');
+  const notation1 = join(dataDir, 'syntax1');
+  const served = (file: string) => file.startsWith(dataDir + sep) && file !== notation1 && !file.startsWith(notation1 + sep);
   return {
     name: 'course-data',
     configureServer(server) {
@@ -16,7 +19,7 @@ function courseData(): Plugin {
         const url = decodeURIComponent((req.url ?? '').split('?')[0]);
         if (!url.startsWith(base + 'data/')) return next();
         const file = normalize(join(dataDir, url.slice((base + 'data/').length)));
-        if (!file.startsWith(dataDir) || !existsSync(file) || !statSync(file).isFile()) {
+        if (!served(file) || !existsSync(file) || !statSync(file).isFile()) {
           res.statusCode = 404; // a missing data file must not fall through to index.html
           return res.end('not found');
         }
@@ -25,7 +28,7 @@ function courseData(): Plugin {
       });
     },
     writeBundle(options) {
-      cpSync(dataDir, join(options.dir ?? 'dist', 'data'), { recursive: true });
+      cpSync(dataDir, join(options.dir ?? 'dist', 'data'), { recursive: true, filter: (file) => file === dataDir || served(file) });
     },
   };
 }

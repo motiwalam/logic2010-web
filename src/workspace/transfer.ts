@@ -2,7 +2,7 @@
 // files (one, or all as a zip), forking someone's work, and starting over.
 
 import { detectWorkFile, toReadableWork, type DetectedFile } from './fileTypes';
-import { parseWorkPath, workPath, WORK_FILES, type Notation } from './paths';
+import { workFileInfo, WORK_FILES } from './paths';
 import type { WorkSource } from './source';
 import { createZip, readZip } from './zip';
 
@@ -15,7 +15,7 @@ export interface ImportItem {
   /** The uploaded file's name (inside a zip: "archive.zip/derivation.rec"). */
   source: string;
   detected: DetectedFile;
-  /** Where it goes, e.g. 'syntax1/derivation.rec'. */
+  /** Where it goes, e.g. 'derivation.rec'. */
   path: string;
   text: string;
   digestOk: boolean;
@@ -49,10 +49,10 @@ export async function readUploads(files: Iterable<File>): Promise<UploadedFile[]
 }
 
 /**
- * Works out what importing the files into the notation would do. Only one file per work
- * file is taken (the last one wins, and the others are listed as rejected).
+ * Works out what importing the files would do. Only one file per work file is taken (the
+ * last one wins, and the others are listed as rejected).
  */
-export function planImport(files: readonly UploadedFile[], notation: Notation, current: WorkSource | null): ImportPlan {
+export function planImport(files: readonly UploadedFile[], current: WorkSource | null): ImportPlan {
   const byPath = new Map<string, ImportItem>();
   const rejected: ImportPlan['rejected'] = [];
   for (const f of files) {
@@ -73,7 +73,7 @@ export function planImport(files: readonly UploadedFile[], notation: Notation, c
       rejected.push({ source: f.name, reason: `Could not be read: ${err instanceof Error ? err.message : String(err)}` });
       continue;
     }
-    const path = workPath(notation, detected.info.file);
+    const path = detected.info.file;
     const earlier = byPath.get(path);
     if (earlier) rejected.push({ source: earlier.source, reason: `Replaced by ${f.name} (both hold ${detected.info.title.toLowerCase()}).` });
     byPath.set(path, {
@@ -88,46 +88,44 @@ export function planImport(files: readonly UploadedFile[], notation: Notation, c
   return { items: [...byPath.values()], rejected };
 }
 
-/** The files of a notation, as zip entries named like the desktop's work files. */
-export function exportEntries(source: WorkSource, notation: Notation): { name: string; data: string }[] {
+/** The work files, as zip entries named like the desktop's work files. */
+export function exportEntries(source: WorkSource): { name: string; data: string }[] {
   const out: { name: string; data: string }[] = [];
   for (const w of WORK_FILES) {
-    const text = source.getFile(workPath(notation, w.file));
+    const text = source.getFile(w.file);
     if (text != null) out.push({ name: w.file, data: text });
   }
   return out;
 }
 
-export function exportZip(source: WorkSource, notation: Notation): Uint8Array {
-  return createZip(exportEntries(source, notation));
+export function exportZip(source: WorkSource): Uint8Array {
+  return createZip(exportEntries(source));
 }
 
-/** The name for an exported archive, e.g. "logic2010-notation1-work.zip" or "...-alice-...". */
-export function exportZipName(notation: Notation, owner: string | null): string {
-  return `logic2010-${owner ? owner + '-' : ''}notation${notation}-work.zip`;
+/** The name for an exported archive, e.g. "logic2010-work.zip" or "logic2010-alice-work.zip". */
+export function exportZipName(owner: string | null): string {
+  return `logic2010-${owner ? owner + '-' : ''}work.zip`;
 }
 
 /**
- * The changes that copy someone's work into yours: each of their files in the notation(s)
- * replaces yours; your files for modules they have no work in are kept.
+ * The changes that copy someone's work into yours: each of their files replaces yours; your
+ * files for modules they have no work in are kept.
  */
-export function forkChanges(from: WorkSource, notation: Notation | 'all'): Record<string, string> {
+export function forkChanges(from: WorkSource): Record<string, string> {
   const out: Record<string, string> = {};
   for (const path of from.paths()) {
-    const p = parseWorkPath(path);
-    if (!p || (notation !== 'all' && p.notation !== notation)) continue;
+    if (!workFileInfo(path)) continue;
     const text = from.getFile(path);
     if (text != null) out[path] = text;
   }
   return out;
 }
 
-/** The changes that start a notation's work over (all its files deleted). */
-export function resetChanges(current: WorkSource, notation: Notation, files?: readonly string[]): Record<string, null> {
+/** The changes that start the work over (all files, or the files named, deleted). */
+export function resetChanges(current: WorkSource, files?: readonly string[]): Record<string, null> {
   const out: Record<string, null> = {};
   for (const path of current.paths()) {
-    const p = parseWorkPath(path);
-    if (p && p.notation === notation && (!files || files.includes(p.file))) out[path] = null;
+    if (workFileInfo(path) && (!files || files.includes(path))) out[path] = null;
   }
   return out;
 }

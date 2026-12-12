@@ -7,9 +7,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { request as httpRequest } from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error plain JavaScript module
 import { createApp } from './app.mjs';
+// @ts-expect-error plain JavaScript module
+import { Store } from './db.mjs';
 
 const BASE = '/logic2010';
 const tmp = mkdtempSync(join(tmpdir(), 'logic2010-server-test-'));
@@ -201,7 +204,7 @@ describe('accounts and sessions', () => {
 
   it('deletes an account with its work, given the password', async () => {
     const c = await Client.registered('erin');
-    await c.call('PUT', '/work/syntax1/derivation.rec', { content: 'x', baseVersion: 0 });
+    await c.call('PUT', '/work/derivation.rec', { content: 'x', baseVersion: 0 });
     expect((await c.call('DELETE', '/account', { password: 'wrong-password' })).status).toBe(403);
     expect((await c.call('DELETE', '/account', {})).status).toBe(403);
     expect((await c.call('DELETE', '/account', { password: 'password123' })).status).toBe(204);
@@ -216,11 +219,11 @@ describe('accounts and sessions', () => {
 describe('work files', () => {
   it('saves, reads, and publishes work with optimistic concurrency', async () => {
     const c = await Client.registered('frank');
-    const path = '/work/syntax1/derivation.rec';
+    const path = '/work/derivation.rec';
 
     const first = await c.call('PUT', path, { content: 'v1', summary: { completed: 1, total: 300 }, baseVersion: 0 });
     expect(first.status).toBe(200);
-    expect(first.json.file).toEqual({ path: 'syntax1/derivation.rec', version: 1, updatedAt: '2026-01-01T00:00:00.000Z', summary: { completed: 1, total: 300 } });
+    expect(first.json.file).toEqual({ path: 'derivation.rec', version: 1, updatedAt: '2026-01-01T00:00:00.000Z', summary: { completed: 1, total: 300 } });
 
     clock += 1000;
     const second = await c.call('PUT', path, { content: 'v2', summary: { completed: 2 }, baseVersion: 1 });
@@ -230,7 +233,7 @@ describe('work files', () => {
     const stale = await c.call('PUT', path, { content: 'other', baseVersion: 1 });
     expect(stale.status).toBe(409);
     expect(stale.json.error.code).toBe('conflict');
-    expect(stale.json.error.current).toMatchObject({ path: 'syntax1/derivation.rec', content: 'v2', version: 2, summary: { completed: 2 } });
+    expect(stale.json.error.current).toMatchObject({ path: 'derivation.rec', content: 'v2', version: 2, summary: { completed: 2 } });
 
     // Creating a file that exists is a conflict too.
     expect((await c.call('PUT', path, { content: 'new', baseVersion: 0 })).status).toBe(409);
@@ -239,13 +242,13 @@ describe('work files', () => {
     expect(forced.status).toBe(200);
     expect(forced.json.file.version).toBe(3);
 
-    await c.call('PUT', '/work/syntax2/truth-tables.rec', { content: 'tt', baseVersion: 0 });
+    await c.call('PUT', '/work/truth-tables.rec', { content: 'tt', baseVersion: 0 });
 
     const own = await c.call('GET', '/work');
     expect(own.json.user.username).toBe('frank');
     expect(own.json.files.map((f: { path: string; content: string }) => [f.path, f.content])).toEqual([
-      ['syntax1/derivation.rec', 'forced'],
-      ['syntax2/truth-tables.rec', 'tt'],
+      ['derivation.rec', 'forced'],
+      ['truth-tables.rec', 'tt'],
     ]);
 
     // Anyone can read it.
@@ -257,7 +260,7 @@ describe('work files', () => {
 
   it('deletes files, with concurrency checks, and never reuses versions', async () => {
     const c = await Client.registered('grace');
-    const path = '/work/syntax2/parsing.rec';
+    const path = '/work/parsing.rec';
     await c.call('PUT', path, { content: 'a', baseVersion: 0 });
     expect((await c.call('DELETE', path, { baseVersion: 7 })).status).toBe(409);
     expect((await c.call('DELETE', path, {})).status).toBe(400);
@@ -276,26 +279,26 @@ describe('work files', () => {
     const c = await Client.registered('heidi');
     const bulk = await c.call('PUT', '/work', {
       files: [
-        { path: 'syntax1/derivation.rec', content: 'd', summary: { completed: 3 }, baseVersion: 0 },
-        { path: 'syntax1/symbolization-answers.rec', content: 's', baseVersion: 0 },
+        { path: 'derivation.rec', content: 'd', summary: { completed: 3 }, baseVersion: 0 },
+        { path: 'symbolization-answers.rec', content: 's', baseVersion: 0 },
       ],
     });
     expect(bulk.status).toBe(200);
     expect(bulk.json.files.map((f: { path: string; version: number }) => [f.path, f.version])).toEqual([
-      ['syntax1/derivation.rec', 1],
-      ['syntax1/symbolization-answers.rec', 2],
+      ['derivation.rec', 1],
+      ['symbolization-answers.rec', 2],
     ]);
 
     const conflict = await c.call('PUT', '/work', {
       files: [
-        { path: 'syntax1/derivation.rec', content: 'd2', baseVersion: 1 },
-        { path: 'syntax1/symbolization-answers.rec', content: 's2', baseVersion: 1 },
-        { path: 'syntax2/recognition.rec', content: 'r', baseVersion: 0 },
+        { path: 'derivation.rec', content: 'd2', baseVersion: 1 },
+        { path: 'symbolization-answers.rec', content: 's2', baseVersion: 1 },
+        { path: 'recognition.rec', content: 'r', baseVersion: 0 },
       ],
     });
     expect(conflict.status).toBe(409);
     expect(conflict.json.error.conflicts).toEqual([
-      { path: 'syntax1/symbolization-answers.rec', current: expect.objectContaining({ content: 's', version: 2 }) },
+      { path: 'symbolization-answers.rec', current: expect.objectContaining({ content: 's', version: 2 }) },
     ]);
     // Nothing was written.
     const work = await c.call('GET', '/work');
@@ -303,16 +306,16 @@ describe('work files', () => {
 
     const forced = await c.call('PUT', '/work', {
       force: true,
-      files: [{ path: 'syntax1/symbolization-answers.rec', content: 's3' }],
+      files: [{ path: 'symbolization-answers.rec', content: 's3' }],
     });
     expect(forced.json.files[0].version).toBe(3);
 
-    expect((await c.call('PUT', '/work', { files: [{ path: 'syntax1/derivation.rec', content: 'x' }] })).status).toBe(400);
+    expect((await c.call('PUT', '/work', { files: [{ path: 'derivation.rec', content: 'x' }] })).status).toBe(400);
     const dup = await c.call('PUT', '/work', {
       force: true,
       files: [
-        { path: 'syntax1/derivation.rec', content: 'x' },
-        { path: 'syntax1/derivation.rec', content: 'y' },
+        { path: 'derivation.rec', content: 'x' },
+        { path: 'derivation.rec', content: 'y' },
       ],
     });
     expect(dup.json.error.code).toBe('duplicate_path');
@@ -321,56 +324,57 @@ describe('work files', () => {
 
   it('validates paths, contents and summaries', async () => {
     const c = await Client.registered('ivan');
-    for (const path of ['syntax3/derivation.rec', 'syntax1/Derivation.rec', 'syntax1/../x.rec', 'syntax1/derivation.txt', 'x.rec']) {
+    for (const path of ['syntax1/derivation.rec', 'syntax2/derivation.rec', 'Derivation.rec', '../x.rec', 'derivation.txt', 'a/b.rec']) {
       const res = await c.call('PUT', '/work/' + path, { content: 'x', force: true });
       expect([400, 404]).toContain(res.status);
     }
-    expect((await c.call('PUT', '/work/syntax1%2Fparsing.rec', { content: 'x', force: true })).status).toBe(200);
+    expect((await c.call('PUT', '/work/syntax2%2Fparsing.rec', { content: 'x', force: true })).status).toBe(400);
+    expect((await c.call('PUT', '/work/parsing%2Erec', { content: 'x', force: true })).status).toBe(200);
     const bulkBad = await c.call('PUT', '/work', { force: true, files: [{ path: '../etc/passwd', content: 'x' }] });
     expect(bulkBad.json.error.code).toBe('invalid_path');
-    expect((await c.call('PUT', '/work/syntax1/parsing.rec', { content: 5, force: true })).json.error.code).toBe('invalid_content');
+    expect((await c.call('PUT', '/work/parsing.rec', { content: 5, force: true })).json.error.code).toBe('invalid_content');
     for (const summary of [[1], 'text', null, { big: 'x'.repeat(5000) }]) {
-      const res = await c.call('PUT', '/work/syntax1/parsing.rec', { content: 'x', summary, force: true });
+      const res = await c.call('PUT', '/work/parsing.rec', { content: 'x', summary, force: true });
       expect(res.json.error.code).toBe('invalid_summary');
     }
-    expect((await c.call('PUT', '/work/syntax1/parsing.rec', { content: 'x', baseVersion: -1 })).json.error.code).toBe('invalid_base_version');
-    expect((await c.call('PUT', '/work/syntax1/parsing.rec', { content: 'x' })).json.error.code).toBe('invalid_base_version');
-    expect((await c.call('PUT', '/work/syntax1/parsing.rec', [1, 2])).json.error.code).toBe('invalid_request');
+    expect((await c.call('PUT', '/work/parsing.rec', { content: 'x', baseVersion: -1 })).json.error.code).toBe('invalid_base_version');
+    expect((await c.call('PUT', '/work/parsing.rec', { content: 'x' })).json.error.code).toBe('invalid_base_version');
+    expect((await c.call('PUT', '/work/parsing.rec', [1, 2])).json.error.code).toBe('invalid_request');
   });
 
   it('enforces file, body and account size limits', async () => {
     const c = await Client.registered('judy');
-    const tooBig = await c.call('PUT', '/work/syntax1/derivation.rec', { content: 'x'.repeat(100_001), force: true });
+    const tooBig = await c.call('PUT', '/work/derivation.rec', { content: 'x'.repeat(100_001), force: true });
     expect(tooBig.status).toBe(413);
     expect(tooBig.json.error.code).toBe('file_too_large');
     // Multi-byte characters count as their UTF-8 size.
-    expect((await c.call('PUT', '/work/syntax1/derivation.rec', { content: '∀'.repeat(40_000), force: true })).status).toBe(413);
+    expect((await c.call('PUT', '/work/derivation.rec', { content: '∀'.repeat(40_000), force: true })).status).toBe(413);
 
-    const body = await c.call('PUT', '/work', { force: true, files: [{ path: 'syntax1/a.rec', content: 'x'.repeat(250_000) }] });
+    const body = await c.call('PUT', '/work', { force: true, files: [{ path: 'a.rec', content: 'x'.repeat(250_000) }] });
     expect(body.status).toBe(413);
     expect(body.json.error.code).toBe('too_large');
 
     // 150 000 bytes per account.
     for (const name of ['a', 'b']) {
-      expect((await c.call('PUT', `/work/syntax1/${name}.rec`, { content: 'x'.repeat(60_000), force: true })).status).toBe(200);
+      expect((await c.call('PUT', `/work/${name}.rec`, { content: 'x'.repeat(60_000), force: true })).status).toBe(200);
     }
-    const quota = await c.call('PUT', '/work/syntax1/c.rec', { content: 'x'.repeat(60_000), force: true });
+    const quota = await c.call('PUT', '/work/c.rec', { content: 'x'.repeat(60_000), force: true });
     expect(quota.status).toBe(413);
     expect(quota.json.error.code).toBe('quota_exceeded');
     // Replacing a file within the quota works.
-    expect((await c.call('PUT', '/work/syntax1/a.rec', { content: 'y'.repeat(60_000), force: true })).status).toBe(200);
+    expect((await c.call('PUT', '/work/a.rec', { content: 'y'.repeat(60_000), force: true })).status).toBe(200);
     // 5 files per account.
-    for (const name of ['c', 'd', 'e']) await c.call('PUT', `/work/syntax2/${name}.rec`, { content: 'x', force: true });
-    expect((await c.call('PUT', '/work/syntax2/f.rec', { content: 'x', force: true })).json.error.code).toBe('quota_exceeded');
+    for (const name of ['c', 'd', 'e']) await c.call('PUT', `/work/${name}.rec`, { content: 'x', force: true });
+    expect((await c.call('PUT', '/work/f.rec', { content: 'x', force: true })).json.error.code).toBe('quota_exceeded');
     expect((await c.call('GET', '/work')).json.files).toHaveLength(5);
   });
 
   it('requires a session to write', async () => {
     const anon = new Client();
     expect((await anon.call('GET', '/work')).status).toBe(401);
-    expect((await anon.call('PUT', '/work/syntax1/derivation.rec', { content: 'x', force: true })).status).toBe(401);
+    expect((await anon.call('PUT', '/work/derivation.rec', { content: 'x', force: true })).status).toBe(401);
     expect((await anon.call('PUT', '/work', { files: [] })).status).toBe(401);
-    expect((await anon.call('DELETE', '/work/syntax1/derivation.rec', { force: true })).json.error.code).toBe('not_signed_in');
+    expect((await anon.call('DELETE', '/work/derivation.rec', { force: true })).json.error.code).toBe('not_signed_in');
   });
 });
 
@@ -381,7 +385,7 @@ describe('user listing', () => {
     clock += 1000;
     await Client.registered('lee_list');
     clock += 1000;
-    await k.call('PUT', '/work/syntax1/derivation.rec', { content: 'x', summary: { completed: 12, attempted: 20, total: 300 }, baseVersion: 0 });
+    await k.call('PUT', '/work/derivation.rec', { content: 'x', summary: { completed: 12, attempted: 20, total: 300 }, baseVersion: 0 });
 
     const all = await new Client().call('GET', '/users?q=_LIST');
     expect(all.json.total).toBe(2);
@@ -390,7 +394,7 @@ describe('user listing', () => {
         username: 'kim_list',
         createdAt: '2026-06-01T00:00:00.000Z',
         updatedAt: '2026-06-01T00:00:02.000Z',
-        files: [{ path: 'syntax1/derivation.rec', version: 1, updatedAt: '2026-06-01T00:00:02.000Z', summary: { completed: 12, attempted: 20, total: 300 } }],
+        files: [{ path: 'derivation.rec', version: 1, updatedAt: '2026-06-01T00:00:02.000Z', summary: { completed: 12, attempted: 20, total: 300 } }],
       },
       { username: 'lee_list', createdAt: '2026-06-01T00:00:01.000Z', updatedAt: '2026-06-01T00:00:01.000Z', files: [] },
     ]);
@@ -423,7 +427,7 @@ describe('protocol and security', () => {
     expect(form.status).toBe(415);
 
     const c = await Client.registered('mallory');
-    const noHeader = await fetch(`${origin}${BASE}/api/work/syntax1/derivation.rec`, {
+    const noHeader = await fetch(`${origin}${BASE}/api/work/derivation.rec`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Cookie: c.cookie },
       body: JSON.stringify({ content: 'x', force: true }),
@@ -444,7 +448,7 @@ describe('protocol and security', () => {
     expect(method.status).toBe(405);
     expect(method.headers.get('allow')).toBe('GET, POST, DELETE');
     expect((await c.call('GET', '/users/%E0%A4%A')).status).toBe(400);
-    expect((await c.call('GET', '/health')).json).toEqual({ ok: true, schemaVersion: 1 });
+    expect((await c.call('GET', '/health')).json).toEqual({ ok: true, schemaVersion: 2 });
   });
 
   it('logs one structured line per request, without secrets', () => {
@@ -602,6 +606,37 @@ describe('static files', () => {
   });
 });
 
+describe('database', () => {
+  it('moves notation 2 work to plain file names and deletes notation 1 work (schema version 2)', () => {
+    const file = join(tmp, 'v1.db');
+    const db = new DatabaseSync(file);
+    db.exec(`
+      CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL,
+        created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, revision INTEGER NOT NULL DEFAULT 0);
+      CREATE INDEX users_updated_at ON users (updated_at);
+      CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL);
+      CREATE INDEX sessions_user_id ON sessions (user_id);
+      CREATE INDEX sessions_expires_at ON sessions (expires_at);
+      CREATE TABLE files (user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE, path TEXT NOT NULL, content TEXT NOT NULL,
+        summary TEXT NOT NULL, size INTEGER NOT NULL, version INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, path));
+      INSERT INTO users VALUES (1, 'kim', 'h', 0, 0, 3);
+      INSERT INTO files VALUES (1, 'syntax1/derivation.rec', 'one', '{}', 3, 1, 0);
+      INSERT INTO files VALUES (1, 'syntax2/derivation.rec', 'two', '{"completed":2}', 3, 2, 0);
+      INSERT INTO files VALUES (1, 'syntax2/parsing.rec', 'p', '{}', 1, 3, 0);
+      PRAGMA user_version = 1;
+    `);
+    db.close();
+    const store = new Store(file);
+    expect(store.schemaVersion).toBe(2);
+    expect(store.listFiles(1).map((f: { path: string; content: string; version: number }) => [f.path, f.content, f.version])).toEqual([
+      ['derivation.rec', 'two', 2],
+      ['parsing.rec', 'p', 3],
+    ]);
+    store.close();
+  });
+});
+
 describe('server process', () => {
   it('starts from environment variables and shuts down cleanly on SIGTERM', async () => {
     const child = spawn(process.execPath, [join(import.meta.dirname, 'server.mjs')], {
@@ -626,7 +661,7 @@ describe('server process', () => {
     });
     expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/logic2010\/$/);
     const health = await fetch(url + 'api/health');
-    expect(await health.json()).toEqual({ ok: true, schemaVersion: 1 });
+    expect(await health.json()).toEqual({ ok: true, schemaVersion: 2 });
     const exit = new Promise<number | null>((resolve) => child.on('exit', resolve));
     child.kill('SIGTERM');
     expect(await exit).toBe(0);

@@ -1,33 +1,29 @@
-// Starting the logic engine in the browser: the program-wide configuration (links, notation,
-// messages, options, rules and theorems) loaded from <base>data/. Switching the notation
-// loads it again; module screens remount (keyed by `generation`) because the engine's
-// tables are program-wide.
+// Starting the logic engine in the browser: the program-wide configuration (links, messages,
+// options, rules and theorems) loaded from <base>data/, always in notation 2 (the notation of
+// the current textbook). Module screens remount (keyed by `generation`) after a load because
+// the engine's tables are program-wide.
 
 import { useSyncExternalStore } from 'react';
 import { setExcludeBlueBookProblems } from '../../engine/problems/excludedProblems';
-import { HttpDataSource, type DataSource } from '../../engine/data/DataSource';
+import { HttpDataSource } from '../../engine/data/DataSource';
 import { getLink } from '../../engine/program/LogicProgram';
 import { loadProgram } from '../../engine/program/loadProgram';
-import { getSyntax } from '../../engine/program/symbols';
-import type { Notation } from '../../workspace/paths';
 
 export const DATA_URL = (import.meta.env?.BASE_URL ?? '/').replace(/\/*$/, '/') + 'data/';
 
+/** The notation of all work on this site. links.conf (`syntax:`) is not consulted. */
+const NOTATION = 2;
+
 export interface EngineState {
   status: 'idle' | 'loading' | 'ready' | 'error';
-  /** The notation loaded (valid when ready). */
-  notation: Notation;
-  /** The course default (links.conf `syntax:`), once known. */
-  defaultNotation: Notation | null;
   error: string | null;
   /** Increases with every successful load. */
   generation: number;
 }
 
-let state: EngineState = { status: 'idle', notation: 1, defaultNotation: null, error: null, generation: 0 };
+let state: EngineState = { status: 'idle', error: null, generation: 0 };
 const listeners = new Set<() => void>();
-let chain: Promise<void> = Promise.resolve();
-let requested: Notation | null | undefined;
+let loading: Promise<void> | null = null;
 
 function set(patch: Partial<EngineState>): void {
   state = { ...state, ...patch };
@@ -49,36 +45,26 @@ export function useEngine(): EngineState {
   );
 }
 
-async function readDefaultNotation(source: DataSource): Promise<Notation> {
-  const text = (await source.readText('links.conf')) ?? '';
-  const m = /^\s*syntax\s*:\s*([12])\s*$/m.exec(text);
-  return m && m[1] === '2' ? 2 : 1;
-}
-
-/**
- * Loads (or reloads) the program for a notation (null: the course default). Calls are
- * serialized; a load that a later call supersedes is skipped.
- */
-export function loadEngine(notation: Notation | null): Promise<void> {
-  requested = notation;
-  chain = chain.then(async () => {
-    if (requested !== notation) return; // superseded
-    if (state.status === 'ready' && notation != null && state.notation === notation) return;
+/** Loads the program (once; again after a failure). */
+export function loadEngine(): Promise<void> {
+  if (state.status === 'ready') return Promise.resolve();
+  if (loading) return loading;
+  loading = (async () => {
     set({ status: 'loading', error: null });
     try {
-      const source = new HttpDataSource(DATA_URL);
-      const defaultNotation = state.defaultNotation ?? (await readDefaultNotation(source));
       // The web app leaves out the Practice Blue Book Exam problems (a deliberate deviation
       // from the desktop; src/engine/problems/excludedProblems.ts).
       setExcludeBlueBookProblems(true);
-      await loadProgram(source, { syntax: notation ?? undefined });
-      set({ status: 'ready', notation: getSyntax(), defaultNotation, generation: state.generation + 1 });
+      await loadProgram(new HttpDataSource(DATA_URL), { syntax: NOTATION });
+      set({ status: 'ready', generation: state.generation + 1 });
     } catch (err) {
       console.error(err);
       set({ status: 'error', error: err instanceof Error ? err.message : String(err) });
+    } finally {
+      loading = null;
     }
-  });
-  return chain;
+  })();
+  return loading;
 }
 
 /** The URL of a data file, e.g. dataUrl('docs/derhelp.pdf'). */

@@ -69,24 +69,24 @@ describe('ApiClient', () => {
     expect(user.username).toBe('client_user');
     expect((await api.me())?.username).toBe('client_user');
 
-    const meta = await api.putFile('syntax1/derivation.rec', 'one', { baseVersion: 0, summary: { completed: 1 } });
+    const meta = await api.putFile('derivation.rec', 'one', { baseVersion: 0, summary: { completed: 1 } });
     expect(meta.version).toBe(1);
-    const conflict = await api.putFile('syntax1/derivation.rec', 'two', { baseVersion: 0 }).catch((e: unknown) => e);
+    const conflict = await api.putFile('derivation.rec', 'two', { baseVersion: 0 }).catch((e: unknown) => e);
     expect(conflict).toBeInstanceOf(ApiError);
     const err = conflict as ApiError;
     expect(err.status).toBe(409);
     expect(err.isConflict).toBe(true);
-    expect(err.conflicts).toEqual([{ path: 'syntax1/derivation.rec', current: expect.objectContaining({ content: 'one', version: 1 }) }]);
+    expect(err.conflicts).toEqual([{ path: 'derivation.rec', current: expect.objectContaining({ content: 'one', version: 1 }) }]);
 
     const bulk = await api.putFiles([
-      { path: 'syntax1/derivation.rec', content: 'two', baseVersion: 1 },
-      { path: 'syntax2/parsing.rec', content: 'p', baseVersion: 0 },
+      { path: 'derivation.rec', content: 'two', baseVersion: 1 },
+      { path: 'parsing.rec', content: 'p', baseVersion: 0 },
     ]);
     expect(bulk.map((f) => f.version)).toEqual([2, 3]);
-    const bulkConflict = (await api.putFiles([{ path: 'syntax2/parsing.rec', content: 'q', baseVersion: 1 }]).catch((e: unknown) => e)) as ApiError;
-    expect(bulkConflict.conflicts.map((c) => c.path)).toEqual(['syntax2/parsing.rec']);
+    const bulkConflict = (await api.putFiles([{ path: 'parsing.rec', content: 'q', baseVersion: 1 }]).catch((e: unknown) => e)) as ApiError;
+    expect(bulkConflict.conflicts.map((c) => c.path)).toEqual(['parsing.rec']);
 
-    await api.deleteFile('syntax2/parsing.rec', { baseVersion: 3 });
+    await api.deleteFile('parsing.rec', { baseVersion: 3 });
     expect((await api.getMyWork()).files.map((f) => f.content)).toEqual(['two']);
 
     const anon = browserClient();

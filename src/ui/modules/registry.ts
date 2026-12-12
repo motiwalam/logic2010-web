@@ -4,7 +4,7 @@
 
 import type { ComponentType, ReactNode } from 'react';
 import type { WorkSummary } from '../../sync/api';
-import type { ModuleId, Notation } from '../../workspace/paths';
+import type { ModuleId } from '../../workspace/paths';
 import type { WorkSource } from '../../workspace/source';
 import type { DialogApi } from '../dialogs/dialogs';
 
@@ -14,9 +14,7 @@ export interface ModuleProps {
   work: WorkSource;
   /** True when showing someone else's work: nothing may be saved. */
   readOnly: boolean;
-  /** The notation the engine is loaded with. The work file's path is `syntax<n>/<workFile>`. */
-  notation: Notation;
-  /** The path of the module's work file for this notation, e.g. 'syntax1/derivation.rec'. */
+  /** The path of the module's work file, e.g. 'derivation.rec'. */
   workPath: string;
   /** The problem named in the URL (null: none chosen). */
   problem: string | null;
@@ -47,10 +45,10 @@ export interface ModuleDefinition {
   component: ComponentType<ModuleProps>;
   /**
    * Progress figures of a work file's text: completed (checked correct), attempted (with
-   * work), total (problems counted). Called with the engine loaded for `notation`. Shown on
+   * work), total (problems counted). Called with the engine loaded. Shown on
    * the home page and the People page, and stored on the server with each upload.
    */
-  summarize?(fileText: string, ctx: { notation: Notation }): WorkSummary | Promise<WorkSummary>;
+  summarize?(fileText: string): WorkSummary | Promise<WorkSummary>;
   /** links.conf keys of help documents to link from the module (defaults to the catalogue's). */
   helpKeys?: string[];
 }

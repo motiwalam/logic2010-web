@@ -1,8 +1,6 @@
-// Work-file paths: a workspace stores each module's work file per notation, under keys like
-// 'syntax1/derivation.rec' (the server's WORK_PATH_PATTERN). The file names are the
-// desktop's readable work files (DataFiles.WORK_FILES).
-
-export type Notation = 1 | 2;
+// Work-file paths: a workspace stores each module's work file under its name, e.g.
+// 'derivation.rec' (the server's WORK_PATH_PATTERN). The file names are the desktop's readable
+// work files (DataFiles.WORK_FILES). All work is in notation 2.
 
 export type ModuleId = 'derivation' | 'truth-tables' | 'invalidity' | 'parsing' | 'symbolization' | 'recognition';
 
@@ -32,21 +30,15 @@ export const WORK_FILES: readonly WorkFileInfo[] = [
   },
 ];
 
-export const WORK_PATH_PATTERN = /^syntax([12])\/([a-z-]+\.rec)$/;
-
-export function workPath(notation: Notation, file: string): string {
-  return `syntax${notation}/${file}`;
-}
-
-export function parseWorkPath(path: string): { notation: Notation; file: string } | null {
-  const m = WORK_PATH_PATTERN.exec(path);
-  return m ? { notation: Number(m[1]) as Notation, file: m[2] } : null;
-}
-
 export function workFileInfo(file: string): WorkFileInfo | undefined {
   return WORK_FILES.find((w) => w.file === file);
 }
 
-export function isNotation(n: unknown): n is Notation {
-  return n === 1 || n === 2;
+/**
+ * Paths of the time when the site kept work for two notations: 'syntax2/derivation.rec' is
+ * now 'derivation.rec', and notation 1 work ('syntax1/...') is no longer used.
+ */
+export function legacyWorkPath(path: string): { notation: 1 | 2; file: string } | null {
+  const m = /^syntax([12])\/([a-z-]+\.rec)$/.exec(path);
+  return m ? { notation: m[1] === '1' ? 1 : 2, file: m[2] } : null;
 }

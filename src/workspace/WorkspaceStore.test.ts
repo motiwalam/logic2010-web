@@ -134,8 +134,8 @@ function makeStore(server: FakeServer, storage = new MemoryStore(), timers = new
   return { store, storage, timers };
 }
 
-const P = 'syntax1/derivation.rec';
-const Q = 'syntax1/truth-tables.rec';
+const P = 'derivation.rec';
+const Q = 'truth-tables.rec';
 
 describe('WorkspaceStore (anonymous)', () => {
   it('saves locally and loads again', async () => {
@@ -182,6 +182,51 @@ describe('WorkspaceStore (anonymous)', () => {
     expect(store.getText(P)).toBeNull();
     expect(store.paths()).toEqual([]);
     expect(store.getSnapshot().backups[0].content).toBe('a');
+  });
+});
+
+describe('WorkspaceStore (work saved under notation paths)', () => {
+  const rec = (content: string, version = 0, dirty = false) => ({ content, version, dirty, updatedAt: 't' });
+
+  it('moves notation 2 work to plain names and notation 1 work to the backups', async () => {
+    const storage = new MemoryStore();
+    await storage.set('file:local:syntax2/derivation.rec', rec('two'));
+    await storage.set('file:local:syntax1/derivation.rec', rec('one'));
+    await storage.set('file:local:syntax1/parsing.rec', rec('p1'));
+    await storage.set('backups', [{ id: 'b', path: 'syntax2/parsing.rec', content: 'old', savedAt: 't', reason: 'r', owner: 'local' }]);
+    const { store } = makeStore(new FakeServer(), storage);
+    await store.init();
+    expect(store.paths()).toEqual([P]);
+    expect(store.getText(P)).toBe('two');
+    expect((await storage.keys('file:local:')).sort()).toEqual(['file:local:' + P]);
+    const backups = store.getSnapshot().backups;
+    expect(backups.map((b) => [b.path, b.content, b.owner])).toEqual([
+      ['syntax1/parsing.rec', 'p1', 'local'],
+      ['syntax1/derivation.rec', 'one', 'local'],
+      ['parsing.rec', 'old', 'local'],
+    ]);
+    // notation 1 work is not put back into the work
+    store.restoreBackup(backups[0].id);
+    expect(store.getText('parsing.rec')).toBeNull();
+    store.restoreBackup(backups[2].id);
+    expect(store.getText('parsing.rec')).toBe('old');
+  });
+
+  it('keeps the version of renamed files, so the next sync matches the server', async () => {
+    const server = new FakeServer();
+    await server.register('kim', 'password1');
+    server.otherDeviceWrites('kim', P, 'two');
+    const storage = new MemoryStore();
+    await storage.set('account', { username: 'kim' });
+    await storage.set('file:user:kim:syntax2/derivation.rec', rec('two', server.counter));
+    await storage.set('file:user:kim:syntax1/derivation.rec', rec('one', 7));
+    const { store } = makeStore(server, storage);
+    await store.init();
+    await settle();
+    expect(store.getSnapshot().sync.state).toBe('saved');
+    expect(store.getSnapshot().conflicts).toEqual([]);
+    expect(store.paths()).toEqual([P]);
+    expect(store.getSnapshot().backups.map((b) => [b.path, b.owner])).toEqual([['syntax1/derivation.rec', 'kim']]);
   });
 });
 

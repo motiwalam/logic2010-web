@@ -1,7 +1,7 @@
 // Actions on work files: import (.rec, older .txt, or .zip), export (one file, or all as a
 // zip), start over, and fork someone else's work. Each asks before replacing anything.
 
-import { parseWorkPath, workPath, WORK_FILES, type ModuleId, type Notation } from '../../workspace/paths';
+import { WORK_FILES, type ModuleId } from '../../workspace/paths';
 import type { WorkSource } from '../../workspace/source';
 import { download, exportZip, exportZipName, forkChanges, planImport, readUploads, resetChanges } from '../../workspace/transfer';
 import type { WorkspaceStore } from '../../workspace/WorkspaceStore';
@@ -22,10 +22,10 @@ export function pickFiles(accept = '.rec,.txt,.zip'): Promise<File[]> {
 }
 
 /**
- * Imports work files into the notation. `only` restricts to one module's files (the module
- * page's Import). Returns whether anything was imported.
+ * Imports work files. `only` restricts to one module's files (the module page's Import).
+ * Returns whether anything was imported.
  */
-export async function importFlow(store: WorkspaceStore, own: WorkSource, notation: Notation, files?: File[], only?: ModuleId): Promise<boolean> {
+export async function importFlow(store: WorkspaceStore, own: WorkSource, files?: File[], only?: ModuleId): Promise<boolean> {
   const chosen = files ?? (await pickFiles());
   if (chosen.length === 0) return false;
   let uploads;
@@ -35,7 +35,7 @@ export async function importFlow(store: WorkspaceStore, own: WorkSource, notatio
     await dialogs.message({ title: 'The file could not be read', text: err instanceof Error ? err.message : String(err), isError: true, expanded: true });
     return false;
   }
-  const plan = planImport(uploads, notation, own);
+  const plan = planImport(uploads, own);
   if (only) {
     for (const item of plan.items.filter((i) => i.detected.info.module !== only)) {
       plan.rejected.push({ source: item.source, reason: `This is ${item.detected.info.title.toLowerCase()}; import it from Settings or that module.` });
@@ -56,7 +56,7 @@ export async function importFlow(store: WorkspaceStore, own: WorkSource, notatio
     title: replacing.length > 0 ? 'Replace your work?' : 'Import work?',
     body: (
       <>
-        <p>These files will be imported into notation {notation}:</p>
+        <p>These files will be imported:</p>
         <ul className="plain-list">
           {plan.items.map((i) => (
             <li key={i.path}>
@@ -91,11 +91,11 @@ export async function importFlow(store: WorkspaceStore, own: WorkSource, notatio
 }
 
 /** Downloads one module's work file(s). */
-export function exportModule(source: WorkSource, notation: Notation, module: ModuleId): void {
+export function exportModule(source: WorkSource, module: ModuleId): void {
   const files = WORK_FILES.filter((w) => w.module === module);
   let n = 0;
   for (const w of files) {
-    const text = source.getFile(workPath(notation, w.file));
+    const text = source.getFile(w.file);
     if (text != null) {
       download(w.file, text, 'text/plain;charset=utf-8');
       n++;
@@ -104,26 +104,26 @@ export function exportModule(source: WorkSource, notation: Notation, module: Mod
   if (n === 0) dialogs.notify('There is no work to export yet.', { tone: 'info' });
 }
 
-/** Downloads all of a notation's work as a zip. */
-export function exportAll(source: WorkSource, notation: Notation): void {
-  if (!source.paths().some((p) => parseWorkPath(p)?.notation === notation)) {
-    dialogs.notify(`There is no work in notation ${notation} to export yet.`, { tone: 'info' });
+/** Downloads all the work as a zip. */
+export function exportAll(source: WorkSource): void {
+  if (source.paths().length === 0) {
+    dialogs.notify('There is no work to export yet.', { tone: 'info' });
     return;
   }
-  download(exportZipName(notation, source.ownerName), exportZip(source, notation), 'application/zip');
+  download(exportZipName(source.ownerName), exportZip(source), 'application/zip');
 }
 
-/** Starts over: deletes the notation's work (or one module's), after confirmation. */
-export async function resetFlow(store: WorkspaceStore, own: WorkSource, notation: Notation, module?: ModuleId): Promise<boolean> {
+/** Starts over: deletes all the work (or one module's), after confirmation. */
+export async function resetFlow(store: WorkspaceStore, own: WorkSource, module?: ModuleId): Promise<boolean> {
   const files = module ? WORK_FILES.filter((w) => w.module === module).map((w) => w.file) : undefined;
-  const changes = resetChanges(own, notation, files);
+  const changes = resetChanges(own, files);
   const paths = Object.keys(changes);
   if (paths.length === 0) {
     dialogs.notify('There is no work to delete.', { tone: 'info' });
     return false;
   }
   const ok = await dialogs.confirm({
-    title: module ? 'Start this module over?' : `Start over in notation ${notation}?`,
+    title: module ? 'Start this module over?' : 'Start over?',
     body: (
       <>
         <p>This deletes your work in:</p>
@@ -145,23 +145,11 @@ export async function resetFlow(store: WorkspaceStore, own: WorkSource, notation
 }
 
 /** Copies someone's work into yours, after confirmation. */
-export async function forkFlow(store: WorkspaceStore, own: WorkSource, from: WorkSource, notation: Notation): Promise<boolean> {
-  const hasOther = from.paths().some((p) => parseWorkPath(p)?.notation !== notation);
-  const scope = hasOther
-    ? await dialogs.choose<'one' | 'all'>({
-        title: `Fork ${from.ownerName}'s work`,
-        prompt: `${from.ownerName} has work in both notations.`,
-        choices: [
-          { value: 'one', label: `Notation ${notation} only` },
-          { value: 'all', label: 'Both notations' },
-        ],
-      })
-    : 'one';
-  if (scope == null) return false;
-  const changes = forkChanges(from, scope === 'all' ? 'all' : notation);
+export async function forkFlow(store: WorkspaceStore, own: WorkSource, from: WorkSource): Promise<boolean> {
+  const changes = forkChanges(from);
   const paths = Object.keys(changes);
   if (paths.length === 0) {
-    dialogs.notify(`${from.ownerName} has no work to fork in notation ${notation}.`, { tone: 'info' });
+    dialogs.notify(`${from.ownerName} has no work to fork.`, { tone: 'info' });
     return false;
   }
   const replaced = paths.filter((p) => own.getFile(p) != null);

@@ -514,35 +514,6 @@ ul {
   align-items: center;
   gap: 0.75rem;
 }
-.notation-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8125rem;
-  color: var(--ink-2);
-}
-.notation-switch button {
-  width: 1.9rem;
-  height: 1.9rem;
-  border: var(--border-w) solid var(--line-strong);
-  background: var(--surface);
-  color: var(--ink-2);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.notation-switch button:first-of-type {
-  border-radius: var(--radius) 0 0 var(--radius);
-}
-.notation-switch button:last-of-type {
-  border-radius: 0 var(--radius) var(--radius) 0;
-  margin-left: calc(-1 * var(--border-w));
-}
-.notation-switch button.is-on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
 .sync-badge {
   display: inline-flex;
   align-items: center;
@@ -646,9 +617,6 @@ ul {
 }
 .section-head p {
   margin: 0;
-}
-.section-title {
-  margin-top: 2rem;
 }
 
 /* home */
@@ -1731,7 +1699,6 @@ ul {
     gap: 0.75rem;
     padding: 0 0.75rem;
   }
-  .notation-label,
   .sync-text {
     display: none;
   }
@@ -1795,9 +1762,6 @@ ul {
   }
   .drawer-bar {
     padding: 0.6rem 1rem 0;
-  }
-  .notation-switch button {
-    width: 1.7rem;
   }
   .account-name {
     max-width: 4.5rem;

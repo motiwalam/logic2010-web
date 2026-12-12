@@ -13,6 +13,7 @@
 //   keep mine (overwrite the server) or take the server's (mine goes to backups).
 
 import { ApiError, type User, type WorkFile, type WorkFileMeta, type WorkSummary, type FileUpload } from '../sync/api';
+import { legacyWorkPath, workFileInfo } from './paths';
 import type { KeyValueStore } from './storage';
 
 export interface FileRecord {
@@ -137,6 +138,12 @@ function filePrefix(id: string): string {
   return `file:${id}:`;
 }
 
+/** A backup of 'syntax2/<file>' (from before the work files were renamed) is one of '<file>'. */
+function renamedBackup(b: BackupEntry): BackupEntry {
+  const legacy = legacyWorkPath(b.path);
+  return legacy?.notation === 2 ? { ...b, path: legacy.file } : b;
+}
+
 export class SignInCancelled extends Error {
   constructor() {
     super('Sign-in was cancelled.');
@@ -220,9 +227,10 @@ export class WorkspaceStore {
   async init(): Promise<void> {
     const saved = await this.storage.get<{ username: string } | null>(ACCOUNT_KEY);
     const backups = (await this.storage.get<BackupEntry[]>(BACKUPS_KEY)) ?? [];
+    this.update({ backups: backups.map(renamedBackup) });
     let account: Account = saved?.username ? { kind: 'user', username: saved.username } : { kind: 'anonymous' };
-    let files = await this.loadFiles(wsId(account));
-    this.update({ account, files, backups });
+    let files = await this.loadFiles(account);
+    this.update({ account, files });
     let me: User | null = null;
     let reachable = true;
     try {
@@ -234,7 +242,7 @@ export class WorkspaceStore {
     if (reachable && me && (account.kind === 'anonymous' || account.username.toLowerCase() !== me.username.toLowerCase())) {
       // Signed in from another tab (or a different account): show that account's work.
       account = { kind: 'user', username: me.username };
-      files = await this.loadFiles(wsId(account));
+      files = await this.loadFiles(account);
       await this.storage.set(ACCOUNT_KEY, { username: me.username });
       this.update({ account, files });
     } else if (reachable && me && account.kind === 'user') {
@@ -254,14 +262,36 @@ export class WorkspaceStore {
     }
   }
 
-  private async loadFiles(id: string): Promise<Record<string, FileRecord>> {
-    const prefix = filePrefix(id);
+  private async loadFiles(account: Account): Promise<Record<string, FileRecord>> {
+    const prefix = filePrefix(wsId(account));
     const out: Record<string, FileRecord> = {};
     for (const key of await this.storage.keys(prefix)) {
       const rec = await this.storage.get<FileRecord>(key);
       if (rec) out[key.slice(prefix.length)] = rec;
     }
+    await this.migrateLegacyPaths(account, out);
     return out;
+  }
+
+  /**
+   * Work saved when the site kept work for two notations: 'syntax2/<file>' becomes '<file>';
+   * notation 1 work ('syntax1/<file>') goes to the backups, where it can be downloaded.
+   */
+  private async migrateLegacyPaths(account: Account, files: Record<string, FileRecord>): Promise<void> {
+    const prefix = filePrefix(wsId(account));
+    for (const [path, rec] of Object.entries(files)) {
+      const legacy = legacyWorkPath(path);
+      if (!legacy) continue;
+      delete files[path];
+      await this.storage.delete(prefix + path);
+      if (legacy.notation === 2 && !files[legacy.file]) {
+        files[legacy.file] = rec;
+        await this.storage.set(prefix + legacy.file, rec);
+      } else if (rec.content != null) {
+        const reason = legacy.notation === 1 ? 'Notation 1 work, no longer used (the site uses notation 2 only)' : 'Replaced when the work files were renamed';
+        this.backup(path, rec.content, reason, account.kind === 'user' ? account.username : 'local');
+      }
+    }
   }
 
   // ---- reading and writing ----
@@ -359,8 +389,7 @@ export class WorkspaceStore {
 
   // ---- backups ----
 
-  private backup(path: string, content: string, reason: string): void {
-    const owner = this.snapshot.account.kind === 'user' ? this.snapshot.account.username : 'local';
+  private backup(path: string, content: string, reason: string, owner = this.snapshot.account.kind === 'user' ? this.snapshot.account.username : 'local'): void {
     const last = this.snapshot.backups.find((b) => b.path === path && b.owner === owner);
     if (last && last.content === content) return;
     const entry: BackupEntry = {
@@ -379,7 +408,7 @@ export class WorkspaceStore {
   /** Puts a backup's content back (the current content is backed up in turn). */
   restoreBackup(id: string): void {
     const b = this.snapshot.backups.find((x) => x.id === id);
-    if (!b) return;
+    if (!b || !workFileInfo(b.path)) return;
     this.replaceFiles({ [b.path]: b.content }, 'Replaced by restoring an earlier copy');
   }
 
@@ -720,9 +749,9 @@ export class WorkspaceStore {
    */
   async signIn(username: string, password: string, chooseMerge: ChooseMerge): Promise<User> {
     const user = await this.api.login(username, password);
-    const anonymous = this.snapshot.account.kind === 'anonymous' ? { ...this.snapshot.files } : await this.loadFiles('local');
+    const anonymous = this.snapshot.account.kind === 'anonymous' ? { ...this.snapshot.files } : await this.loadFiles({ kind: 'anonymous' });
     const account: Account = { kind: 'user', username: user.username };
-    const cached = await this.loadFiles(wsId(account));
+    const cached = await this.loadFiles(account);
     let work: { files: WorkFile[] };
     try {
       work = await this.api.getMyWork();
@@ -810,7 +839,7 @@ export class WorkspaceStore {
       serverSignedOut = false;
     }
     const oldId = wsId(account);
-    await this.switchTo({ kind: 'anonymous' }, { ...(await this.loadFiles('local')), ...keep });
+    await this.switchTo({ kind: 'anonymous' }, { ...(await this.loadFiles({ kind: 'anonymous' })), ...keep });
     await this.writeWorkspace(oldId, {});
     return { keptLocally: Object.keys(keep), serverSignedOut };
   }
@@ -834,7 +863,7 @@ export class WorkspaceStore {
       }
     }
     const oldId = wsId(account);
-    await this.switchTo({ kind: 'anonymous' }, { ...(await this.loadFiles('local')), ...keep });
+    await this.switchTo({ kind: 'anonymous' }, { ...(await this.loadFiles({ kind: 'anonymous' })), ...keep });
     await this.writeWorkspace(oldId, {});
   }
 

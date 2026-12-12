@@ -1,8 +1,7 @@
 // Display preferences (per browser): theme, text size, high contrast (the desktop's
-// "overhead" colours), and the formula notation. Kept in localStorage and applied to <html>.
+// "overhead" colours). Kept in localStorage and applied to <html>.
 
 import { useSyncExternalStore } from 'react';
-import type { Notation } from '../workspace/paths';
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -12,8 +11,6 @@ export interface Prefs {
   textScale: number;
   /** Stronger colours and borders, for projectors ("overhead" in the desktop program). */
   highContrast: boolean;
-  /** The notation chosen here; null: the course default (links.conf `syntax:`). */
-  notation: Notation | null;
   /** Show the formula keypad under formula fields by default. */
   keypadOpen: boolean;
   /** The problem list is collapsed in module screens. */
@@ -22,7 +19,7 @@ export interface Prefs {
 
 export const TEXT_SCALES = [0.875, 1, 1.125, 1.25, 1.5, 1.75] as const;
 
-const DEFAULTS: Prefs = { theme: 'system', textScale: 1, highContrast: false, notation: null, keypadOpen: false, sidebarCollapsed: false };
+const DEFAULTS: Prefs = { theme: 'system', textScale: 1, highContrast: false, keypadOpen: false, sidebarCollapsed: false };
 const KEY = 'logic2010:prefs';
 
 function load(): Prefs {

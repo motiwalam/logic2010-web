@@ -1,11 +1,9 @@
 import { useEffect } from 'react';
 import { download } from '../../workspace/transfer';
-import { parseWorkPath, WORK_FILES, workPath } from '../../workspace/paths';
+import { legacyWorkPath, WORK_FILES, workFileInfo } from '../../workspace/paths';
 import { changePasswordFlow, deleteAccountFlow, describePath, openSignIn, signOutFlow } from '../app/accountFlows';
 import { summaryText, useServices, useWorkspace } from '../app/context';
-import { useNotation } from '../app/notation';
 import { exportAll, exportModule, importFlow, resetFlow } from '../app/workActions';
-import { NotationSwitch } from '../components/NotationSwitch';
 import { dialogs } from '../dialogs/dialogs';
 import { useEngine } from '../engine/engine';
 import { setPrefs, TEXT_SCALES, usePrefs, type Theme } from '../prefs';
@@ -23,7 +21,6 @@ export function SettingsPage() {
         <h1>Settings</h1>
       </div>
       <DisplaySettings />
-      <NotationSettings />
       <AccountSettings />
       <WorkSettings />
       <Backups />
@@ -79,28 +76,6 @@ function DisplaySettings() {
   );
 }
 
-function NotationSettings() {
-  const engine = useEngine();
-  const prefs = usePrefs();
-  return (
-    <section id="settings-notation" className="settings-section" aria-labelledby="set-notation">
-      <h2 id="set-notation">Notation</h2>
-      <p>
-        Logic 2010 has two formula notations. Notation 2 is the one of the current textbook (Parsons, <i>An Exposition of Symbolic Logic</i>), whose
-        chapters are linked from the Help page in notation 2. Your work is kept separately for each notation.
-      </p>
-      <div className="setting">
-        <NotationSwitch />
-        {prefs.notation != null && engine.defaultNotation != null && prefs.notation !== engine.defaultNotation && (
-          <button type="button" className="link-btn" onClick={() => setPrefs({ notation: null })}>
-            Use the course default (notation {engine.defaultNotation})
-          </button>
-        )}
-      </div>
-    </section>
-  );
-}
-
 function AccountSettings() {
   const ws = useWorkspace();
   const { store } = useServices();
@@ -151,16 +126,15 @@ function AccountSettings() {
 function WorkSettings() {
   const ws = useWorkspace();
   const { store, own } = useServices();
-  const notation = useNotation();
   const engine = useEngine();
   useEffect(() => {
     if (ws.ready && engine.status === 'ready') void store.ensureSummaries();
-  }, [ws.ready, ws.revision, engine.status, engine.notation, store]);
+  }, [ws.ready, ws.revision, engine.status, store]);
   const storageNote =
     ws.storageKind === 'indexeddb' ? 'this browser’s storage' : ws.storageKind === 'localstorage' ? 'this browser’s local storage' : 'memory only (lost when the tab closes)';
   return (
     <section id="settings-work" className="settings-section" aria-labelledby="set-work">
-      <h2 id="set-work">Your work in notation {notation}</h2>
+      <h2 id="set-work">Your work</h2>
       <p className="muted small">
         Saved in {storageNote}
         {ws.account.kind === 'user' ? ' and in your account' : ''}. The files are the desktop program’s work files: an exported file opens in the desktop
@@ -179,7 +153,7 @@ function WorkSettings() {
         </thead>
         <tbody>
           {WORK_FILES.map((w) => {
-            const rec = ws.files[workPath(notation, w.file)];
+            const rec = ws.files[w.file];
             const has = rec?.content != null;
             return (
               <tr key={w.file}>
@@ -194,7 +168,7 @@ function WorkSettings() {
                 </td>
                 <td className="row-actions">
                   {has && (
-                    <button type="button" className="btn btn-small" onClick={() => exportModule(own, notation, w.module)}>
+                    <button type="button" className="btn btn-small" onClick={() => exportModule(own, w.module)}>
                       Export
                     </button>
                   )}
@@ -205,13 +179,13 @@ function WorkSettings() {
         </tbody>
       </table>
       <div className="button-row">
-        <button type="button" className="btn" onClick={() => void importFlow(store, own, notation)}>
+        <button type="button" className="btn" onClick={() => void importFlow(store, own)}>
           Import work files…
         </button>
-        <button type="button" className="btn" onClick={() => exportAll(own, notation)}>
+        <button type="button" className="btn" onClick={() => exportAll(own)}>
           Export all (zip)
         </button>
-        <button type="button" className="btn btn-danger-quiet" onClick={() => void resetFlow(store, own, notation)}>
+        <button type="button" className="btn btn-danger-quiet" onClick={() => void resetFlow(store, own)}>
           Start over…
         </button>
       </div>
@@ -244,23 +218,25 @@ function Backups() {
                 </div>
               </div>
               <div className="row-actions">
-                <button type="button" className="btn btn-small" onClick={() => download(parseWorkPath(b.path)?.file ?? 'work.rec', b.content, 'text/plain;charset=utf-8')}>
+                <button type="button" className="btn btn-small" onClick={() => download(legacyWorkPath(b.path)?.file ?? b.path, b.content, 'text/plain;charset=utf-8')}>
                   Download
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-small"
-                  onClick={async () => {
-                    const ok = await dialogs.confirm({
-                      title: 'Restore this copy?',
-                      body: `It replaces your current ${describePath(b.path)}; the current version becomes an earlier copy.`,
-                      confirmLabel: 'Restore',
-                    });
-                    if (ok) store.restoreBackup(b.id);
-                  }}
-                >
-                  Restore
-                </button>
+                {workFileInfo(b.path) && (
+                  <button
+                    type="button"
+                    className="btn btn-small"
+                    onClick={async () => {
+                      const ok = await dialogs.confirm({
+                        title: 'Restore this copy?',
+                        body: `It replaces your current ${describePath(b.path)}; the current version becomes an earlier copy.`,
+                        confirmLabel: 'Restore',
+                      });
+                      if (ok) store.restoreBackup(b.id);
+                    }}
+                  >
+                    Restore
+                  </button>
+                )}
                 <button type="button" className="btn btn-small btn-quiet" onClick={() => store.deleteBackup(b.id)} aria-label={`Forget this copy of ${describePath(b.path)}`}>
                   Forget
                 </button>

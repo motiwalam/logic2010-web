@@ -4,7 +4,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../../sync/api';
-import { parseWorkPath, workFileInfo } from '../../workspace/paths';
+import { legacyWorkPath, workFileInfo } from '../../workspace/paths';
 import { SignInCancelled, type MergeChoice, type MergeItem, type WorkspaceStore } from '../../workspace/WorkspaceStore';
 import { DialogButtons, dialogs } from '../dialogs/dialogs';
 
@@ -39,12 +39,12 @@ export function apiErrorText(err: unknown): string {
   }
 }
 
-/** "Derivations (notation 1)" for a work path. */
+/** "Derivation work" for a work path (notation 1 work, only in old backups, says so). */
 export function describePath(path: string): string {
-  const p = parseWorkPath(path);
-  if (!p) return path;
-  const info = workFileInfo(p.file);
-  return `${info ? info.title : p.file} (notation ${p.notation})`;
+  const legacy = legacyWorkPath(path);
+  const file = legacy?.file ?? path;
+  const title = workFileInfo(file)?.title ?? file;
+  return legacy?.notation === 1 ? `${title} (notation 1, no longer used)` : title;
 }
 
 function when(iso: string): string {

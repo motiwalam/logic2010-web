@@ -1,7 +1,7 @@
 // The help documents (data/docs/*.pdf, named by links.conf keys as the desktop's buttons
-// open them) and, in notation 2, the textbook chapters (data/syntax2/text/).
+// open them) and the textbook chapters (data/syntax2/text/).
 
-import type { ModuleId, Notation } from '../workspace/paths';
+import type { ModuleId } from '../workspace/paths';
 import { dataUrl, docUrl } from './engine/engine';
 
 export interface HelpDoc {
@@ -47,9 +47,8 @@ const CHAPTERS: readonly [number, string][] = [
   [6, 'Definite descriptions'],
 ];
 
-/** The textbook chapters (notation 2 only, as the desktop's Logic Text button). */
-export function textbookChapters(notation: Notation): Chapter[] {
-  if (notation !== 2) return [];
+/** The textbook chapters (the desktop's Logic Text button). */
+export function textbookChapters(): Chapter[] {
   return CHAPTERS.map(([n, title]) => ({
     title: n === 0 ? title : `Chapter ${n}: ${title}`,
     url: dataUrl(`syntax2/text/LogicText Chap ${n} Aug 2013.pdf`),

@@ -1,10 +1,9 @@
-// The application shell: top bar (navigation, notation, sync status, account), banners,
+// The application shell: top bar (navigation, sync status, account), banners,
 // the routed page, and the dialog host.
 
 import { useEffect, type ReactNode } from 'react';
 import { openConflicts, openSignIn, signOutFlow } from './app/accountFlows';
 import { AppContext, useServices, useWorkspace, type AppServices } from './app/context';
-import { NotationSwitch } from './components/NotationSwitch';
 import { Menu } from './components/Toolbar';
 import { DialogHost } from './dialogs/dialogs';
 import { loadEngine, useEngine } from './engine/engine';
@@ -16,7 +15,6 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { PeoplePage } from './pages/PeoplePage';
 import { PersonPage } from './pages/PersonPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { usePrefs } from './prefs';
 import { Link, navigate, useRoute, type Route } from './router';
 
 export function App({ services }: { services: AppServices }) {
@@ -29,12 +27,11 @@ export function App({ services }: { services: AppServices }) {
 
 function Shell() {
   const route = useRoute();
-  const prefs = usePrefs();
   const { store } = useServices();
 
   useEffect(() => {
-    void loadEngine(prefs.notation);
-  }, [prefs.notation]);
+    void loadEngine();
+  }, []);
 
   // sync when the connection or the tab comes back; save when the page is hidden
   useEffect(() => {
@@ -146,7 +143,6 @@ function TopBar({ route }: { route: Route }) {
         </NavLink>
       </nav>
       <div className="topbar-end">
-        <NotationSwitch />
         <SyncBadge />
         <AccountMenu />
       </div>
@@ -249,7 +245,7 @@ function Banners() {
     out.push(
       <div key="engine" className="banner tone-bad" role="alert">
         The course files could not be loaded: {engine.error}
-        <button type="button" className="btn btn-small" onClick={() => void loadEngine(engine.notation)}>
+        <button type="button" className="btn btn-small" onClick={() => void loadEngine()}>
           Try again
         </button>
       </div>,

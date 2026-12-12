@@ -34,7 +34,7 @@ import {
  */
 
 export const COOKIE_NAME = 'logic2010_session';
-export const WORK_PATH_PATTERN = /^syntax[12]\/[a-z-]+\.rec$/;
+export const WORK_PATH_PATTERN = /^[a-z-]+\.rec$/;
 const SUMMARY_LIMIT = 4096;
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -61,7 +61,7 @@ function asObject(value) {
 /** @param {unknown} path */
 function checkWorkPath(path) {
   if (typeof path !== 'string' || !WORK_PATH_PATTERN.test(path)) {
-    throw new HttpError(400, 'invalid_path', 'Work file paths look like "syntax1/derivation.rec".', { path });
+    throw new HttpError(400, 'invalid_path', 'Work file paths look like "derivation.rec".', { path });
   }
   return path;
 }

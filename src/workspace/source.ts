@@ -9,7 +9,7 @@ export interface WorkSource {
   readonly readOnly: boolean;
   /** The owner's username, or null for your own work. */
   readonly ownerName: string | null;
-  /** A file's text, e.g. getFile('syntax1/derivation.rec'); null if there is none. */
+  /** A file's text, e.g. getFile('derivation.rec'); null if there is none. */
   getFile(path: string): string | null;
   /** Saves a file. Throws on a read-only source. */
   saveFile(path: string, text: string): void;

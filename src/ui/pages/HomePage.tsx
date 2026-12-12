@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
-import { workPath } from '../../workspace/paths';
 import { openSignIn } from '../app/accountFlows';
 import { summaryText, useServices, useWorkspace } from '../app/context';
 import { exportAll, importFlow } from '../app/workActions';
-import { useNotation } from '../app/notation';
 import { toDisplay } from '../formula/formulaText';
 import { useEngine } from '../engine/engine';
 import { getModule, MODULE_CATALOG } from '../modules/registry';
@@ -16,14 +14,13 @@ const HERO_ARGUMENT = '~Q .: (P->Q)->~P';
 export function HomePage() {
   const ws = useWorkspace();
   const { store, own } = useServices();
-  const notation = useNotation();
   const engine = useEngine();
   const last = lastVisited();
   const lastInfo = last && MODULE_CATALOG.find((m) => m.id === last.module);
 
   useEffect(() => {
     if (ws.ready && engine.status === 'ready') void store.ensureSummaries();
-  }, [ws.ready, ws.revision, engine.status, engine.notation, store]);
+  }, [ws.ready, ws.revision, engine.status, store]);
 
   const [premise, conclusion] = toDisplay(HERO_ARGUMENT).split('∴');
 
@@ -62,11 +59,10 @@ export function HomePage() {
       <section className="modules" aria-labelledby="modules-title">
         <div className="section-head">
           <h2 id="modules-title">Exercises</h2>
-          <p className="muted">Notation {notation}. Your work in each notation is kept separately.</p>
         </div>
         <ul className="module-grid">
           {MODULE_CATALOG.map((m) => {
-            const rec = ws.files[workPath(notation, m.workFile)];
+            const rec = ws.files[m.workFile];
             const s = rec?.content != null ? rec.summary : undefined;
             const text = rec?.content != null ? (summaryText(s) ?? 'Work saved') : 'Not started';
             const pct = s && typeof s.completed === 'number' && typeof s.total === 'number' && s.total > 0 ? Math.round((100 * s.completed) / s.total) : null;
@@ -110,10 +106,10 @@ export function HomePage() {
           </p>
         )}
         <div className="button-row">
-          <button type="button" className="btn" onClick={() => void importFlow(store, own, notation)}>
+          <button type="button" className="btn" onClick={() => void importFlow(store, own)}>
             Import work files…
           </button>
-          <button type="button" className="btn" onClick={() => exportAll(own, notation)}>
+          <button type="button" className="btn" onClick={() => exportAll(own)}>
             Export all (zip)
           </button>
           <Link to={{ name: 'settings', section: 'work' }} className="btn btn-quiet">

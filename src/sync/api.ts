@@ -1,9 +1,9 @@
 // Typed client for the accounts/work API served by server/ (documented in server/README.md).
 // Browser fetch with the session cookie; no React here.
 
-/** A work file's key, e.g. 'syntax1/derivation.rec'. */
+/** A work file's key, e.g. 'derivation.rec'. */
 export type WorkPath = string;
-export const WORK_PATH_PATTERN = /^syntax[12]\/[a-z-]+\.rec$/;
+export const WORK_PATH_PATTERN = /^[a-z-]+\.rec$/;
 
 /** Progress figures the client computes for a work file (the server stores them as given). */
 export interface WorkSummary {

@@ -21,13 +21,13 @@ function workFrom(problemFile: string, internal: string, count = 5): string {
 
 describe('detectWorkFile', () => {
   const cases: [string, string, string][] = [
-    ['syntax1/derivation-problems.rec', 'derwork.txt', 'derivation.rec'],
-    ['syntax1/invalidity-problems.rec', 'invwork.txt', 'invalidity.rec'],
-    ['syntax1/parsing-problems.rec', 'parwork.txt', 'parsing.rec'],
-    ['syntax1/recognition-problems.rec', 'recwork.txt', 'recognition.rec'],
-    ['syntax1/symbolization-problems.rec', 'symwork.txt', 'symbolization.rec'],
-    ['syntax1/truth-table-problems.rec', 'truwork.txt', 'truth-tables.rec'],
-    ['syntax1/symbolization-answers.rec', 'keywork.txt', 'symbolization-answers.rec'],
+    ['syntax2/derivation-problems.rec', 'derwork.txt', 'derivation.rec'],
+    ['syntax2/invalidity-problems.rec', 'invwork.txt', 'invalidity.rec'],
+    ['syntax2/parsing-problems.rec', 'parwork.txt', 'parsing.rec'],
+    ['syntax2/recognition-problems.rec', 'recwork.txt', 'recognition.rec'],
+    ['syntax2/symbolization-problems.rec', 'symwork.txt', 'symbolization.rec'],
+    ['syntax2/truth-table-problems.rec', 'truwork.txt', 'truth-tables.rec'],
+    ['syntax2/symbolization-answers.rec', 'keywork.txt', 'symbolization-answers.rec'],
   ];
 
   it.each(cases)('recognizes %s by header, name and fields', (problems, internal, file) => {
@@ -53,7 +53,7 @@ describe('detectWorkFile', () => {
 
 describe('legacy work files', () => {
   it('converts derwork.txt to derivation.rec keeping the digest valid', () => {
-    const readable = workFrom('syntax1/derivation-problems.rec', 'derwork.txt', 8);
+    const readable = workFrom('syntax2/derivation-problems.rec', 'derwork.txt', 8);
     const legacy = DataFiles.legacyWorkText('derivation.rec', readable, 'derwork.txt');
     const detected = detectWorkFile('derwork.txt', legacy)!;
     expect(detected.format).toBe('legacy');
@@ -63,7 +63,7 @@ describe('legacy work files', () => {
   });
 
   it('keeps a bad digest (the module then refuses the file, as the desktop does)', () => {
-    const readable = workFrom('syntax1/truth-table-problems.rec', 'truwork.txt');
+    const readable = workFrom('syntax2/truth-table-problems.rec', 'truwork.txt');
     const legacy = DataFiles.legacyWorkText('truth-tables.rec', readable, 'truwork.txt').replace(/# (\S+)\n$/, '# bogus\n');
     const converted = toReadableWork(detectWorkFile('truwork.txt', legacy)!, 'truwork.txt', legacy);
     expect(converted.digestOk).toBe(false);
@@ -73,31 +73,33 @@ describe('legacy work files', () => {
 
 describe('import, export, fork, reset', () => {
   const other = new ReadOnlyWorkspace('carol', [
-    { path: 'syntax1/derivation.rec', content: 'D1', version: 3, updatedAt: '', summary: {} },
-    { path: 'syntax2/parsing.rec', content: 'P2', version: 4, updatedAt: '', summary: {} },
+    { path: 'derivation.rec', content: 'D', version: 3, updatedAt: '', summary: {} },
+    { path: 'parsing.rec', content: 'P', version: 4, updatedAt: '', summary: {} },
   ]);
 
   it('plans an import', () => {
-    const d = workFrom('syntax1/derivation-problems.rec', 'derwork.txt');
+    const d = workFrom('syntax2/derivation-problems.rec', 'derwork.txt');
     const plan = planImport(
       [
         { name: 'derivation.rec', text: d },
         { name: 'user.txt', text: '2\nfirstName:Logic' },
         { name: 'random.rec', text: 'foo: bar' },
       ],
-      1,
       other,
     );
     expect(plan.items).toHaveLength(1);
-    expect(plan.items[0]).toMatchObject({ path: 'syntax1/derivation.rec', replaces: true, digestOk: true });
+    expect(plan.items[0]).toMatchObject({ path: 'derivation.rec', replaces: true, digestOk: true });
     expect(plan.rejected.map((r) => r.source)).toEqual(['user.txt', 'random.rec']);
   });
 
-  it('exports, forks and resets per notation', () => {
-    expect(exportEntries(other, 1)).toEqual([{ name: 'derivation.rec', data: 'D1' }]);
-    expect(forkChanges(other, 2)).toEqual({ 'syntax2/parsing.rec': 'P2' });
-    expect(forkChanges(other, 'all')).toEqual({ 'syntax1/derivation.rec': 'D1', 'syntax2/parsing.rec': 'P2' });
-    expect(resetChanges(other, 1)).toEqual({ 'syntax1/derivation.rec': null });
+  it('exports, forks and resets', () => {
+    expect(exportEntries(other)).toEqual([
+      { name: 'derivation.rec', data: 'D' },
+      { name: 'parsing.rec', data: 'P' },
+    ]);
+    expect(forkChanges(other)).toEqual({ 'derivation.rec': 'D', 'parsing.rec': 'P' });
+    expect(resetChanges(other)).toEqual({ 'derivation.rec': null, 'parsing.rec': null });
+    expect(resetChanges(other, ['parsing.rec'])).toEqual({ 'parsing.rec': null });
   });
 });
 

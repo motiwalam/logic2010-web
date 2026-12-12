@@ -32,7 +32,7 @@ const MIGRATIONS = [
 
   CREATE TABLE files (
     user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    path       TEXT    NOT NULL,     -- e.g. 'syntax1/derivation.rec'
+    path       TEXT    NOT NULL,     -- e.g. 'derivation.rec' ('syntax1/...', 'syntax2/...' in version 1)
     content    TEXT    NOT NULL,
     summary    TEXT    NOT NULL,     -- JSON object supplied by the client
     size       INTEGER NOT NULL,     -- UTF-8 bytes of content
@@ -40,6 +40,12 @@ const MIGRATIONS = [
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, path)
   );
+  `,
+  // Work is kept in notation 2 only, under the file's name: 'syntax2/derivation.rec' becomes
+  // 'derivation.rec', and notation 1 work ('syntax1/...') is deleted.
+  `
+  DELETE FROM files WHERE path LIKE 'syntax1/%';
+  UPDATE files SET path = substr(path, 9) WHERE path LIKE 'syntax2/%';
   `,
 ];
 

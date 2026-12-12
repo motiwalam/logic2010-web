@@ -22,7 +22,7 @@ export default defineModule({
   workFile: 'derivation.rec',
   icon: '∴',
   component: lazy(() => import('./DerivationScreen')),   // Suspense is provided
-  summarize: (text, { notation }) => ({ completed, attempted, total }),
+  summarize: (text) => ({ completed, attempted, total }),
   helpKeys: ['derStart', 'derHelp', 'derTips', 'derFAQ'],  // optional
 });
 ```
@@ -33,8 +33,7 @@ export default defineModule({
 |---|---|
 | `work: WorkSource` | `getFile(path)`, `saveFile(path, text)`, `paths()`, `subscribe`, `getRevision()` |
 | `readOnly` | true when showing someone else's work: never call `saveFile`; hide editing |
-| `notation` | the notation the engine is loaded with (1 or 2) |
-| `workPath` | `syntax<n>/<workFile>`, the file to read and write |
+| `workPath` | the work file to read and write (`workFile`, e.g. `derivation.rec`) |
 | `problem` | the problem named in the URL, or null |
 | `openProblem(name, {replace?})` | changes the URL (`/derivation/Deriv%201.002`); use `replace` when choosing a problem on your own |
 | `dialogs` | the dialog API below |
@@ -49,12 +48,12 @@ Rules:
   whenever the desktop would save (or after each change). Saving is cheap: it is kept locally
   at once and synced to the server debounced. Re-render on `useWorkRevision(work)` if the
   file can change underneath (a sync, an import in another tab of the shell).
-- **Engine reloads:** switching the notation reloads the program-wide engine tables; the shell
-  remounts your component (keyed by the engine generation), so do not cache engine objects
-  across mounts in module-level variables.
+- **Engine reloads:** the engine is loaded once, in notation 2 (the site has no notation 1);
+  after a failed load is retried, the shell remounts your component (keyed by the engine
+  generation), so do not cache engine objects across mounts in module-level variables.
 - **summarize(text)** gives `{ completed, attempted, total }` (completed = checked correct;
   total = counted problems, as the desktop's "Completed / Not completed" count). It runs with
-  the engine loaded for the file's notation and is stored on the server with each upload
+  the engine loaded and is stored on the server with each upload
   (the People page shows it).
 - Screens render inside the page: use `ModuleLayout` for the frame. A thrown error shows a
   recoverable error panel, not a blank page.

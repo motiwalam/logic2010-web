@@ -167,6 +167,18 @@ the differential tests run the desktop's behaviour. Blue Book records in an impo
 file are kept aside (`ProblemSet.excludedRecords`): the digest still verifies and saving
 writes them back, so the file still loads in the desktop program with that work.
 
+## Deliberate deviation: notation 2 only
+
+The site offers only notation 2, the notation of the current textbook; the desktop program
+has both and takes the default from `links.conf` (`syntax: 1` in `data/`). The app loads the
+engine with `syntax: 2` whatever `links.conf` says (`src/ui/engine/engine.ts`), keeps one work
+file per module under its plain name (`derivation.rec`), and does not serve `data/syntax1/`
+(`vite.config.ts`). The engine and its differential tests still cover both notations.
+Work saved earlier under `syntax2/<file>` was renamed to `<file>`, and notation 1 work
+(`syntax1/<file>`) was dropped: on the server by schema version 2 (`server/db.mjs`), in the
+browser by `WorkspaceStore.migrateLegacyPaths`, which keeps notation 1 files as backups that
+can be downloaded but not restored.
+
 ## Web-only feature: Expand (derivations)
 
 The Expand button of the Derivations screen toggles a read-only view of the derivation

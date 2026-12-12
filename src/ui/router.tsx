@@ -10,7 +10,7 @@
 // Problem names and usernames may contain dots, and the server's SPA fallback only covers
 // paths whose last segment has no extension: so the problem goes in the query and the last
 // segment is always a module id or "work".
-//   /settings                          display, notation, account, your files
+//   /settings                          display, account, your files
 //   /help                              help documents
 //   /dev/components                    the shared components (for module authors)
 

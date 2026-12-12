@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { WorkSummary } from '../../sync/api';
-import { parseWorkPath } from '../../workspace/paths';
 import { storeSource, type WorkSource } from '../../workspace/source';
 import type { WorkspaceSnapshot, WorkspaceStore } from '../../workspace/WorkspaceStore';
 import { getEngineState } from '../engine/engine';
@@ -45,17 +44,14 @@ export function countProblems(text: string): number {
 }
 
 /**
- * A work file's summary: the module's summarize (when registered, and the engine is loaded
- * with the file's notation), else just the number of problems.
+ * A work file's summary: the module's summarize (when registered, and the engine is loaded),
+ * else just the number of problems.
  */
 export async function summarizeFile(path: string, content: string): Promise<WorkSummary | undefined> {
-  const p = parseWorkPath(path);
-  if (!p) return undefined;
-  const m = moduleForFile(p.file);
-  const engine = getEngineState();
-  if (m?.def?.summarize && m.def.workFile === p.file) {
-    if (engine.status !== 'ready' || engine.notation !== p.notation) return undefined;
-    return m.def.summarize(content, { notation: p.notation });
+  const m = moduleForFile(path);
+  if (m?.def?.summarize && m.def.workFile === path) {
+    if (getEngineState().status !== 'ready') return undefined;
+    return m.def.summarize(content);
   }
   return { total: countProblems(content) };
 }

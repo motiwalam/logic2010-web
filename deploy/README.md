@@ -73,9 +73,10 @@ Checked on the server (read-only):
   `--rollback <release-id>`; release ids are the directory names in
   `/opt/logic2010/app/releases`). By hand on the server:
   `ln -sfn releases/<id> /opt/logic2010/app/current.new && mv -Tf /opt/logic2010/app/current.new /opt/logic2010/app/current && systemctl restart logic2010`.
-  Database migrations only add to the schema; an older release refuses to start on a
-  database with a *newer* schema version, so after a release that changed the schema,
-  restore the pre-deployment backup too (next point).
+  An older release refuses to start on a database with a *newer* schema version, so after a
+  release that changed the schema, restore the pre-deployment backup too (next point).
+  Schema version 2 renamed the work files (`syntax2/derivation.rec` to `derivation.rec`) and
+  deleted the notation 1 work (`syntax1/...`).
 - **Database**: `systemctl stop logic2010`, then
   `cp /var/lib/logic2010/backups/logic2010-<date>.db /var/lib/logic2010/logic2010.db`,
   `rm -f /var/lib/logic2010/logic2010.db-wal /var/lib/logic2010/logic2010.db-shm`,

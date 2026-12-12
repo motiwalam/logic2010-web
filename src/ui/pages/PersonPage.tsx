@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../sync/api';
-import { workPath } from '../../workspace/paths';
 import { ReadOnlyWorkspace } from '../../workspace/source';
 import { apiErrorText } from '../app/accountFlows';
 import { summaryText, useServices } from '../app/context';
-import { useNotation } from '../app/notation';
 import { exportAll, forkFlow } from '../app/workActions';
 import { MODULE_CATALOG } from '../modules/registry';
 import { Link } from '../router';
@@ -19,7 +17,6 @@ export function PersonPage({ username, moduleId, problem }: { username: string; 
   const [data, setData] = useState(cached && Date.now() - cached.at < 60000 ? cached : null);
   const [error, setError] = useState<string | null>(null);
   const services = useServices();
-  const notation = useNotation();
 
   useEffect(() => {
     let live = true;
@@ -77,17 +74,16 @@ export function PersonPage({ username, moduleId, problem }: { username: string; 
         </p>
       </div>
       <div className="button-row">
-        <button type="button" className="btn btn-primary" onClick={() => void forkFlow(services.store, services.own, ws, notation)}>
+        <button type="button" className="btn btn-primary" onClick={() => void forkFlow(services.store, services.own, ws)}>
           Fork into my workspace
         </button>
-        <button type="button" className="btn" onClick={() => exportAll(ws, notation)}>
-          Export notation {notation} work (zip)
+        <button type="button" className="btn" onClick={() => exportAll(ws)}>
+          Export their work (zip)
         </button>
       </div>
-      <h2 className="section-title">Notation {notation}</h2>
       <ul className="module-grid">
         {MODULE_CATALOG.map((m) => {
-          const f = ws.fileInfo(workPath(notation, m.workFile));
+          const f = ws.fileInfo(m.workFile);
           return (
             <li key={m.id} className={'module-card' + (f ? '' : ' is-empty')}>
               <Link to={{ name: 'person', username: ws.ownerName, module: m.id, problem: null }} className="module-card-link">

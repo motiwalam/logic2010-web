@@ -11,8 +11,11 @@ modules: Symbolization, Parsing, Truth Tables, Derivations, Invalidity and Recog
   progress. Open anyone's work to look through it, or **fork** it into your own workspace.
 - **Your own files.** Import the desktop program's work files (`derivation.rec`, … or the
   older `derwork.txt`-style files), or export yours as `.rec` files (one module, or all as a
-  zip). Exported files load in the desktop program's local mode (`./run.sh --local`).
-- **Both notations** of the course (notation 1 and 2), each with its own work.
+  zip). Exported files load in the desktop program's local mode in notation 2
+  (`./run.sh --local --syntax 2`).
+- **Notation 2 only**, the notation of the current textbook (Parsons). The desktop program
+  also has notation 1; the engine keeps it (its tests run in both), but the site does not
+  offer it or serve its data files.
 - **Expand** (Derivations): shows a derivation with one rule per line (a view; the work is
   unchanged), so queued
   justifications such as `2 3 mp 5 sl adj 4 mp` become a line per step, with repeated and

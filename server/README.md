@@ -76,7 +76,7 @@ Errors look like `{ "error": { "code": "conflict", "message": "…", …details 
 User        = { username, createdAt, updatedAt }   // updatedAt: last change to the user's work
 FileMeta    = { path, version, updatedAt, summary }
 File        = FileMeta & { content }
-path        = /^syntax[12]\/[a-z-]+\.rec$/         // e.g. "syntax1/derivation.rec"
+path        = /^[a-z-]+\.rec$/                     // e.g. "derivation.rec"
 summary     = JSON object ≤ 4096 chars, stored as given, e.g. { completed, attempted, total }
 version     = integer > 0; each write gets a new version from a per-user counter, so a
               version is never reused (even after a delete). 0 means "no such file".
