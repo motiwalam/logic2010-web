@@ -30,6 +30,7 @@ import { Theorem } from '../../rules/Rule';
 import { DerivationBox } from './DerivationBox';
 import type { DerivationLine } from './DerivationLine';
 import { DerivationLineChecker } from './DerivationLineChecker';
+import { InterchangeJustification } from './InterchangeJustification';
 import { LPDerivation } from './LPDerivation';
 import { HeadlessDialogs } from './QueryDialog';
 import type { DerivationWorkspace } from './DerivationWorkspace';
@@ -46,13 +47,18 @@ interface Arg {
 export interface Step {
   /** The rule name as the checker reads it (upper case: "MP", "ASS CD", "PR1", "T12"). */
   name: string;
-  /** The rule as it is written in the expanded line ("Adj", "UI/a"). */
+  /** The rule as it is written in the expanded line ("Adj", "UI/a"); a line it names is lineRef(k). */
   token: string;
   /** The formulas the step took from the stack, bottom first. */
   args: Arg[];
   result: Expression | null;
-  /** The step's cached choices (a `:` field), or null. */
+  /** The step's cached choices (a `:` field), or null; a line they name is lineRef(k). */
   cache: string | null;
+  /**
+   * The formulas of the lines the step names other than by taking them from the stack: the
+   * equivalence and condition lines of IE and CIE ("IE/8", "CIE/SSimp8/6").
+   */
+  lineRefs: (Expression | null)[];
   /** DUP, DROP or SWAP (args and result are then empty). */
   stackOp: boolean;
   /** The most formulas on the stack during the step. */
@@ -109,6 +115,7 @@ export class RecordingChecker extends DerivationLineChecker {
         args: [],
         result: null,
         cache: null,
+        lineRefs: [],
         stackOp: true,
         stackSize: Math.max(before.length, this.stack.length),
       });
@@ -116,12 +123,26 @@ export class RecordingChecker extends DerivationLineChecker {
     }
     const k = this.stack.length;
     const cached = this.line.justifications == null ? null : this.line.justifications[this.stepIndex];
+    // the lines an IE or CIE step names: written as placeholders, renumbered by Expand
+    const named: DerivationLine[] = [];
+    const ref = (line: DerivationLine): string => {
+      let i = named.indexOf(line);
+      if (i === -1) i = named.push(line) - 1;
+      return lineRef(i);
+    };
+    const cache = cached == null ? null : cached instanceof InterchangeJustification ? cached.encode(ref) : cached.encode();
+    const param = (p: string): string => {
+      const line = /^\d+$/.test(p.trim()) ? named.find((l) => l.getLineNumber() === Number(p.trim())) : undefined;
+      return line == null ? p : ref(line);
+    };
+    const lineRefs = named.map((line) => line.getFormula());
     this.steps.push({
       name,
-      token: this.canonicalName(name) + presets.map((p) => '/' + p).join(''),
+      token: this.canonicalName(name) + presets.map((p) => '/' + param(p)).join(''),
       args: before.slice(k).map((formula, i) => ({ formula, fromPremise: premises[k + i] })),
       result: BOX_RULES.includes(name) ? null : this.result,
-      cache: cached == null ? null : cached.encode(),
+      cache,
+      lineRefs,
       stackOp: false,
       stackSize: before.length,
     });
@@ -137,6 +158,16 @@ export class RecordingChecker extends DerivationLineChecker {
     const rule = this.module.getRule(name);
     return rule == null ? name : rule.name;
   }
+}
+
+/** The placeholder for the k-th line a step names (Step.lineRefs). */
+function lineRef(k: number): string {
+  return '\u0001' + k + '\u0001';
+}
+
+/** text with each placeholder lineRef(k) replaced by number(k). */
+function fillLineRefs(text: string, number: (k: number) => string): string {
+  return text.replace(/\u0001(\d+)\u0001/g, (_, k: string) => number(Number(k)));
 }
 
 /** Why a derivation was not expanded. */
@@ -173,6 +204,8 @@ interface Line {
   /** The formula field as written (an original line keeps its text). */
   formulaText: string;
   cites: Cite[];
+  /** The lines the step names in its parameters and cache (Step.lineRefs), in reach of it. */
+  named: Node[];
   token: string;
   /** The `:` cache of the rule step (after one empty field per premise cited). */
   cache: string | null;
@@ -293,6 +326,7 @@ class Builder {
         formula: last ? (isCancel ? null : source.getFormula()) : step.result,
         formulaText: last ? (source.getFormulaText(false) ?? '') : String(step.result),
         cites: step.args.map((a) => this.cite(a, box, isBoxRule, source)),
+        named: step.lineRefs.map((e) => this.named(e, box, source)),
         token: step.name === 'PR' ? this.premiseToken(step) : step.token,
         cache: step.name === 'PR' ? null : step.cache,
         comment: last ? comment : null,
@@ -302,6 +336,13 @@ class Builder {
       };
       box.children.push(line);
     });
+  }
+
+  /** The node in reach that a step names by line number (an IE equivalence, a CIE condition). */
+  private named(e: Expression | null, box: Box, source: DerivationLine): Node {
+    const node = e == null ? null : findInReach(e, box, box.children.length, false);
+    if (node == null) throw new ExpandError('Line ' + source.getLineNumber() + ' names a line that is not in reach.', source.getLineNumber());
+    return node;
   }
 
   /** "PR" (which premise was asked) as the premise it gave. */
@@ -354,6 +395,7 @@ function neededNodes(root: Box, conclusion: Expression | null, complete: boolean
     if (node.parent != null && node.parent.parent != null) need(node.parent);
     if (node.kind === 'line') {
       for (const c of node.cites) if ('node' in c) need(c.node);
+      for (const n of node.named) need(n);
     } else {
       needBody(node);
     }
@@ -392,7 +434,7 @@ function encodeTree(root: Box, needed: Set<Node>): { text: string; lines: number
   number(root);
   const annotation = (line: Line): string => {
     const parts = line.cites.map((c) => ('premise' in c ? 'PR' + c.premise : String(numbers.get(c.node))));
-    parts.push(line.token);
+    parts.push(fillLineRefs(line.token, (k) => String(numbers.get(line.named[k]))));
     let s = parts.join(' ');
     if (line.comment != null) s += ' ' + line.comment;
     return translateSymbols(s, symbols, rob);
@@ -401,7 +443,7 @@ function encodeTree(root: Box, needed: Set<Node>): { text: string; lines: number
     if (line.cache == null) return '';
     let s = '';
     for (const c of line.cites) if ('premise' in c) s += TaggedRecord.formatField('', ':');
-    return s + TaggedRecord.formatField(line.cache, ':');
+    return s + TaggedRecord.formatField(fillLineRefs(line.cache, (k) => String(numbers.get(line.named[k]))), ':');
   };
   const write = (box: Box): string => {
     let s = box.showFields;

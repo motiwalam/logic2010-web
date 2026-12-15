@@ -272,18 +272,19 @@ export class InterchangeJustification extends Justification {
     return node;
   }
 
-  encode(): string {
-    return '4:' + this.toString();
+  /** lineNumber: how a cited line (equivalence or condition) is written; Expand writes placeholders. */
+  encode(lineNumber: (line: DerivationLine) => string = (line) => String(line.getLineNumber())): string {
+    return '4:' + this.toString(lineNumber);
   }
 
-  override toString(): string {
+  override toString(lineNumber: (line: DerivationLine) => string = (line) => String(line.getLineNumber())): string {
     let s = '';
     if (this.path != null) s += this.path.toString();
     let t = s + (this.reversed ? '<' : '>');
     if (this.ruleApplication != null) {
       t += this.ruleApplication.toString();
     } else if (this.equivalenceLine != null) {
-      t += this.equivalenceLine.getLineNumber();
+      t += lineNumber(this.equivalenceLine);
       if (this.instantiation != null) t += ',' + this.instantiation.encode();
       if (this.boundVariables != null) t += ';' + this.boundVariables.encode();
     } else if (this.equivalencePremise != null) {
@@ -292,7 +293,7 @@ export class InterchangeJustification extends Justification {
       if (this.boundVariables != null) t += ';' + this.boundVariables.encode();
     }
     if (this.conditionLine != null) {
-      t += (this.conditionReversed ? '?<' : '?>') + this.conditionLine.getLineNumber();
+      t += (this.conditionReversed ? '?<' : '?>') + lineNumber(this.conditionLine);
     } else if (this.conditionPremise != null) {
       t += (this.conditionReversed ? '?<' : '?>') + '#' + this.conditionPremise;
     } else if (this.conditionInstance != null) {
