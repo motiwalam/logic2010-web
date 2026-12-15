@@ -48,6 +48,7 @@ import { uiDerivationDialogs } from './QueryDialogView';
 import { RulesPanel, StackPanel } from './SidePanels';
 import { type TidyCandidate, tidyDialog } from './TidyDialog';
 import { useDerivationStats } from './derivationStats';
+import { NotesBox } from './NotesBox';
 import { type StatsRow, StatsView } from './StatsView';
 import './derivation.css';
 
@@ -864,6 +865,7 @@ function DerivationWork({ ws, saved, persist, props }: { ws: DerivationWorkspace
               </span>
             </div>
           )}
+          <NotesBox m={m} readOnly={readOnly || m.dontChange || expandedView != null} onCommit={() => void saveIfChanged()} />
         </div>
       )}
       {props.barSlot != null &&

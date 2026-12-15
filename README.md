@@ -24,6 +24,8 @@ modules: Symbolization, Parsing, Truth Tables, Derivations, Invalidity and Recog
   lines; notation), after showing what will change.
 - **Statistics** (Derivations): each completed derivation's length (lines entered, then a small expanded count)
   in the problem list, and a sortable table of lengths, stack depth and Show lines.
+- **Notes** (Derivations): a text box under the derivation for your own notes on it (the idea,
+  what makes it tricky). Saved with the work and shown to anyone who views it.
 - **Same argument, already solved** (Derivations): opening a problem whose premises (in any
   order) and conclusion are those of a problem you have completed, such as 3.023 and 3.038, offers
   to copy that derivation, with the premise references renumbered to the problem's order.

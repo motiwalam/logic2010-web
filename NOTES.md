@@ -256,3 +256,17 @@ justifications, cancel lines and Show commands, and the premise chosen for a pla
 `2:i` justification). It is then checked and saved, so a copy that breaks one of the problem's own
 restrictions shows its errors. Worked examples are never sources, and are never offered a copy.
 "Not now" is remembered for the session.
+
+## Web-only feature: notes on a derivation
+
+Under the derivation, a Notes box holds free text that is saved with the problem's work and
+shown, read-only, to anyone who views the work (`comment.ts`, `NotesBox.tsx`;
+`LPDerivation.comment`). It is the work record's field `k`, written after the derivation's
+lines, with line breaks as `\n` and backslashes doubled (a record is one line). The field has
+no name in the record schema, so the readable work file writes it as `tag-k:`. That is what
+keeps exported work loading in the desktop program: the desktop drops a field whose name it
+does not know, and its records would then not match the file's digest, but it keeps a `tag-X`
+field (its reader gives the same records as the port's, comment included). The desktop does
+not show the comment, and drops it if the problem is saved there. Copying a solved problem's
+derivation keeps the open problem's own comment. Expand shows the comment read-only; a worked
+example's comment cannot be changed (the example cannot be).

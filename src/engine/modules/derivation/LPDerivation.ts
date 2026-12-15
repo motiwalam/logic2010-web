@@ -33,6 +33,7 @@ import { DerivationQueryHandler } from './DerivationQueryHandler';
 import type { DerivationWorkspace } from './DerivationWorkspace';
 import { decodeJustification } from './JustificationCodec';
 import { type DerivationDialogs, HeadlessDialogs, QueryDialog } from './QueryDialog';
+import { COMMENT_TAG, decodeComment, encodeComment } from './comment';
 
 export interface LPDerivationOptions {
   /** The UI's dialogs (default: none, every dialog is closed at once). */
@@ -96,6 +97,8 @@ export class LPDerivation implements RulePropertySource {
   errorCount = 0;
   workTime = 0;
   loadTime = 0;
+  /** The student's comment on the derivation (web only; see comment.ts), or ''. */
+  comment = '';
   private abortedFlag = false;
   doShowLog = false;
   varNames: string[] | null = null;
@@ -309,6 +312,7 @@ export class LPDerivation implements RulePropertySource {
     this.errorCount = 0;
     this.workTime = 0;
     this.loadTime = 0;
+    this.comment = '';
     this.abortedFlag = false;
     this.doShowLog = false;
     this.resetVarNames();
@@ -330,6 +334,7 @@ export class LPDerivation implements RulePropertySource {
   saveProblem(): string {
     if (this.focus != null && this.focus === this.focus.line.annotationEditor) this.focus.line.resolveRelativeReferences();
     let s = this.saveTitle() + this.problem.encodeWork();
+    if (this.comment.trim() !== '') s += TaggedRecord.formatField(encodeComment(this.comment), COMMENT_TAG);
     if (this.errorCount !== 0) s += this.errorCount + '`e';
     if (this.updateWorkTime() !== 0) s += this.workTime + '`t';
     return TaggedRecord.toLine(s);
@@ -403,6 +408,8 @@ export class LPDerivation implements RulePropertySource {
         this.errorCount = parseJavaInt(s) ?? 0;
       } else if (c === 't') {
         this.workTime = parseJavaLong(s) ?? 0;
+      } else if (c === COMMENT_TAG) {
+        this.comment = decodeComment(s);
       } else if (c === 'm' && !this.isRestating()) {
         const i1 = s.indexOf(':');
         if (i1 !== -1) {

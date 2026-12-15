@@ -733,12 +733,50 @@ mark.hl {
 .pd-msg.is-error {
   color: #a30000;
 }
+/* notes under the derivation (NotesBox) */
+.dl-notes {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  max-width: 48rem;
+}
+.dl-notes-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.dl-notes-field {
+  resize: vertical;
+  min-height: 4.5rem;
+  line-height: 1.45;
+}
+.dl-notes-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--accent-soft);
+  background: var(--surface);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.dl-print-only {
+  display: none;
+}
+
 @media print {
   .dl-aside,
   .derivation-foot,
   .dl-why,
-  .dl-toggle {
+  .dl-toggle,
+  .dl-notes-field {
     display: none !important;
+  }
+  .dl-print-only {
+    display: block;
+  }
+  .dl-notes-text {
+    border-left-color: #999;
+    padding: 0 0 0 0.6rem;
   }
   .derivation {
     border: 0;
