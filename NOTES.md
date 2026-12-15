@@ -154,6 +154,17 @@ Not reproduced (a bug of the desktop's recent "Delete Work sticks" change):
   gives the module a fake `ModuleFrame` (Unsafe.allocateInstance) so the rule queries run.
   It runs with bytecode verification off (`-XX:-BytecodeVerificationRemote`).
 
+## Deliberate deviation: a bracketed result selects the IE / CIE rewrite
+
+DerErr110's text says a formula in brackets after a rule name "is the result the step must
+have", and for the other rules it selects among the rule's results. For IE and CIE the
+desktop filters the rewrites only by the line's formula, on the last step of a check
+(`findApplications`). In the middle of a queue it takes the first rewrite, or asks which one
+when typing. So `PR1 IE/DN[P] DD` from `~~P` fails: DNI comes first. The port filters by the
+bracketed formula too, on any step, typed or checked (`InterchangeJustification.findApplications`;
+`tests/derivation/bracketInterchange.test.ts`). Without brackets nothing changes, and the
+differential fixtures have no bracketed IE step.
+
 ## Deliberate deviation: no Practice Blue Book Exam problems
 
 The web app leaves out the Practice Blue Book Exam problems (every course problem whose note

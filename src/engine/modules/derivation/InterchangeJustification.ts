@@ -517,8 +517,10 @@ export class InterchangeJustification extends Justification {
    */
   static findApplications(checker: DerivationLineChecker, path: ExpressionPath, rule: Rule, condition: SchematicRule | null): InterchangeJustification[] | null {
     const sub = checker.getStackFormula(-1)!.getSubexpression(path)!.copy();
-    let target = checker.matchLine && !checker.interactive ? checker.lineFormula : null;
-    if (target != null) target = target.getSubexpression(path)!.copy();
+    // A formula in brackets ("IE[...]") selects the rewrite on any step, typed or checked;
+    // without one, the line's formula selects it on the last step of a check.
+    let target = checker.assertion ?? (checker.matchLine && !checker.interactive ? checker.lineFormula : null);
+    if (target != null) target = target.getSubexpression(path)?.copy() ?? null;
     const properties = ruleTable!.properties;
     const forms = rule.getForms(properties, condition == null ? 'notConditional' : 'notConditionalBC');
     const module = checker.line.box.module;
