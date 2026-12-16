@@ -978,20 +978,29 @@ mark.hl {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.dl-stats-table thead th {
+/* sticky as a whole, so the two header rows of a comparison stay together */
+.dl-stats-table thead {
   position: sticky;
   top: 0;
+  z-index: 2;
+}
+.dl-stats-table thead th {
   background: var(--surface);
   font-weight: 700;
-  z-index: 1;
+}
+.dl-stats-table tfoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
 }
 .dl-stats-table tfoot th,
 .dl-stats-table tfoot td {
-  position: sticky;
-  bottom: 0;
   background: var(--surface-2);
   font-weight: 600;
   border-bottom: none;
+}
+.dl-stats-table tfoot tr + tr > * {
+  border-top: var(--border-w) solid var(--line);
 }
 .dl-stats-sort {
   all: unset;
@@ -1023,4 +1032,121 @@ mark.hl {
 }
 .dl-stats-table .dl-stats-name:hover {
   text-decoration: underline;
+}
+
+/* Statistics: columns and comparison */
+.dl-stats-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+}
+.dl-stats-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.dl-stats-features legend {
+  float: left;
+  margin-right: 0.25rem;
+  padding: 0;
+  color: var(--ink-2);
+}
+.dl-stats-compare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.dl-stats-compare-label {
+  color: var(--ink-2);
+}
+.dl-stats-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.05rem 0.2rem 0.05rem 0.6rem;
+  border: var(--border-w) solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 0.9rem;
+}
+.dl-stats-person.is-error {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+}
+.dl-stats-person-remove {
+  all: unset;
+  cursor: pointer;
+  width: 1.3em;
+  height: 1.3em;
+  line-height: 1.3em;
+  text-align: center;
+  border-radius: 50%;
+  color: var(--ink-2);
+}
+.dl-stats-person-remove:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.dl-stats-person-remove:focus-visible {
+  outline: 2px solid var(--focus);
+}
+.dl-stats-compare-add {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+.dl-stats-compare-add .input {
+  width: 10rem;
+  min-height: 1.9rem;
+  padding: 0.15rem 0.5rem;
+}
+.dl-stats-compare .field-error {
+  margin: 0;
+}
+.dl-stats-legend {
+  margin: 0;
+}
+.dl-stats-table.is-comparing {
+  width: auto;
+  min-width: 100%;
+}
+.dl-stats-table.is-comparing th,
+.dl-stats-table.is-comparing td {
+  padding-inline: 0.5rem;
+}
+.dl-stats-table .dl-stats-group {
+  text-align: center;
+}
+.dl-stats-table .group-start {
+  border-left: var(--border-w) solid var(--line-strong);
+}
+/* the problem stays in view while the columns scroll */
+.dl-stats-table.is-comparing tbody th,
+.dl-stats-table.is-comparing tfoot th,
+.dl-stats-table.is-comparing thead th[rowspan] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  max-width: 22rem;
+}
+.dl-stats-table.is-comparing tbody th {
+  background: var(--surface);
+}
+.dl-stats-table.is-comparing tbody tr:hover th {
+  background: var(--surface-2);
+}
+.dl-stats-table td.is-best {
+  background: var(--good-soft);
+  color: var(--good);
+  font-weight: 700;
+}
+.dl-stats-table td.is-incomplete {
+  color: var(--ink-3);
+  font-style: italic;
 }

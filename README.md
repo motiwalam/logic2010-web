@@ -23,7 +23,9 @@ modules: Symbolization, Parsing, Truth Tables, Derivations, Invalidity and Recog
 - **Tidy** (Derivations): cleans up your derivations in bulk (blank, unused and repeated
   lines; notation), after showing what will change.
 - **Statistics** (Derivations): each completed derivation's length (lines entered, then a small expanded count)
-  in the problem list, and a sortable table of lengths, stack depth and Show lines.
+  in the problem list, and a sortable table of lengths, stack depth and Show lines. Add
+  other people by username to compare: each chosen column then has a value per person, and
+  the smallest completed value of a row is highlighted.
 - **Notes** (Derivations): a text box under the derivation for your own notes on it (the idea,
   what makes it tricky). Saved with the work and shown to anyone who views it.
 - **Same argument, already solved** (Derivations): opening a problem whose premises (in any

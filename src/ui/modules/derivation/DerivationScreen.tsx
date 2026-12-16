@@ -343,13 +343,16 @@ function DerivationWork({ ws, saved, persist, props }: { ws: DerivationWorkspace
       const record = ws.problems.getRecordAt(i);
       if (record == null) continue;
       const t = new TaggedRecord(record);
-      if (!recordHasWork(t)) continue;
       const name = t.getName() ?? '';
+      const work = recordHasWork(t);
+      // course problems without work too: the people compared with may have done them
+      if (!work && !ws.isExercise(name)) continue;
       out.push({
         index: i,
         name,
         label: labels.get(TaggedRecord.nameOf(record) ?? '') ?? `${name}: ${translateSymbols(getProblemStatement(t) ?? '', maggie, symbols)}`,
         example: ws.isExample(name),
+        work,
         correct: ws.problems.getEntryAt(i)?.state === STATE_CORRECT,
         stats: stats.get(record),
       });
@@ -800,6 +803,8 @@ function DerivationWork({ ws, saved, persist, props }: { ws: DerivationWorkspace
         <StatsView
           rows={statsRows()}
           pending={stats.pending}
+          config={ws.config}
+          owner={props.work.ownerName}
           onOpen={(name) => {
             setShowStats(false);
             void open(name);
