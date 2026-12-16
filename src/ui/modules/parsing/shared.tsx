@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import { createPortal } from 'react-dom';
 import type { WrittenWork } from '../../../engine/problems/LogicModule';
 import { ProblemListModel } from '../../../engine/problems/ProblemList';
-import type { ProblemSet } from '../../../engine/problems/ProblemSet';
+import { ProblemSet } from '../../../engine/problems/ProblemSet';
 import type { ProblemSelector } from '../../../engine/program/ProblemSelector';
 import { STATE_CORRECT, STATE_NO_WORK } from '../../../engine/problems/ProblemEntry';
 import { TaggedRecord } from '../../../engine/data/TaggedRecord';
@@ -118,8 +118,7 @@ export function summarizeSet(set: ProblemSet): WorkSummary {
   for (let i = 0; i < set.size(); i++) {
     const entry = set.getEntryAt(i)!;
     const record = new TaggedRecord(entry.name);
-    const name = record.getName();
-    if (TaggedRecord.isExample(entry.name) || set.exercises?.getRecord(name) == null) continue;
+    if (ProblemSet.isExampleProblem(record, set.exercises) || set.exercises?.getRecord(record.getName()) == null) continue;
     total++;
     if (entry.state === STATE_CORRECT) completed++;
     if (entry.state !== STATE_NO_WORK) attempted++;

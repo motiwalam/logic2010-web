@@ -134,6 +134,17 @@ export abstract class ProblemSet {
   }
 
   /**
+   * Whether a work record is a worked example: it says so, or the course's record of the same
+   * name does. Opening a problem rewrites its work record without the eg option (as the
+   * desktop does), so an example the student has opened no longer says so itself.
+   */
+  static isExampleProblem(record: TaggedRecord, exercises: ProblemSet | null): boolean {
+    if (ProblemSet.isExample(record)) return true;
+    const course = exercises?.getRecord(record.getName()) ?? null;
+    return course != null && ProblemSet.isExample(new TaggedRecord(course));
+  }
+
+  /**
    * Registers an entry by name. If another entry already had the name, that one is renamed
    * name-1 (name-2, ...) in its place; returns its index, or -1.
    */

@@ -7,7 +7,7 @@ import { TaggedRecord } from '../../../engine/data/TaggedRecord';
 import { LPSymbolizer, SymbolizationModule, type SymbolizationNotice, type SymbolizationNode } from '../../../engine/modules/symbolization';
 import { ProblemListModel } from '../../../engine/problems/ProblemList';
 import { STATE_CORRECT, STATE_NO_WORK } from '../../../engine/problems/ProblemEntry';
-import type { ProblemSet } from '../../../engine/problems/ProblemSet';
+import { ProblemSet } from '../../../engine/problems/ProblemSet';
 import { Message, type MessageParams } from '../../../engine/program/Message';
 import { moduleDigestVersKeys, symModule } from '../../../engine/program/ModuleConstants';
 import type { ProblemSelector } from '../../../engine/program/ProblemSelector';
@@ -44,8 +44,8 @@ export function summarizeSet(set: ProblemSet): WorkSummary {
   let total = 0;
   for (let i = 0; i < set.size(); i++) {
     const entry = set.getEntryAt(i)!;
-    const name = TaggedRecord.nameOf(entry.name);
-    if (TaggedRecord.isExample(entry.name) || set.exercises?.getRecord(name) == null) continue;
+    const record = new TaggedRecord(entry.name);
+    if (ProblemSet.isExampleProblem(record, set.exercises) || set.exercises?.getRecord(record.getName()) == null) continue;
     total++;
     if (entry.state === STATE_CORRECT) completed++;
     if (entry.state !== STATE_NO_WORK) attempted++;

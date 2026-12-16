@@ -8,9 +8,11 @@
  * leaves them out of every problem list; the data files are unchanged.
  *
  * The rule: a problem is excluded when its note field (`!`, "note:") contains
- * BLUE_BOOK_NOTE. It is applied by LogicModule.readProblems, which reads both the course
- * problem files and the student's work files, so imported or saved desktop work does not
- * bring them back as extra problems. Their "## The following problems are in Blue Book
+ * BLUE_BOOK_NOTE, or when a course file read earlier had a Blue Book problem of that name
+ * (opening a problem rewrites its work record without the note, so a student's copy may have
+ * lost it). It is applied by LogicModule.readProblems, which reads both the course problem
+ * files and the student's work files, so imported or saved desktop work does not bring them
+ * back as extra problems. Their "## The following problems are in Blue Book
  * mode." headings are dropped with them (other headings before them, such as a chapter title,
  * move to the next problem). An excluded record found in a work file is kept aside in its
  * ProblemSet (excludedRecords) so that the file's digest still verifies and saving keeps the
@@ -25,6 +27,20 @@ import { TaggedRecord } from '../data/TaggedRecord';
 export const BLUE_BOOK_NOTE = 'This is a Practice Blue Book Exam problem';
 
 let excluding = false;
+
+/** The names (trimmed, upper case) of the Blue Book problems of the course files read so far. */
+const blueBookNames = new Set<string>();
+
+function nameKey(name: string): string {
+  return name.trim().toUpperCase();
+}
+
+/** Notes a course record: if it is a Blue Book problem, work of the same name is one too. */
+export function noteCourseProblem(record: string | TaggedRecord): void {
+  const t = typeof record === 'string' ? new TaggedRecord(record) : record;
+  const name = t.getName();
+  if (name != null && isBlueBookProblem(t)) blueBookNames.add(nameKey(name));
+}
 
 /** Turns the exclusion of the Blue Book problems on or off (program-wide). */
 export function setExcludeBlueBookProblems(on: boolean): void {
@@ -41,9 +57,16 @@ export function isBlueBookProblem(record: string | TaggedRecord): boolean {
   return t.indexesOfTag('!').some((i) => t.values[i].includes(BLUE_BOOK_NOTE));
 }
 
-/** Whether the program leaves this problem record out (the setting is on and it is a Blue Book problem). */
+/**
+ * Whether the program leaves this problem record out: the setting is on and it is a Blue Book
+ * problem, by its own note or by the name of a course Blue Book problem (noteCourseProblem).
+ */
 export function isExcludedProblem(record: string | TaggedRecord): boolean {
-  return excluding && isBlueBookProblem(record);
+  if (!excluding) return false;
+  const t = typeof record === 'string' ? new TaggedRecord(record) : record;
+  if (isBlueBookProblem(t)) return true;
+  const name = t.getName();
+  return name != null && blueBookNames.has(nameKey(name));
 }
 
 /**

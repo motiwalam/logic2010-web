@@ -12,7 +12,7 @@ import type { UserInfo } from '../program/UserInfo';
 import { javaTrim } from '../util/java';
 import { ProblemEntry, type ProblemNameSet } from './ProblemEntry';
 import type { ProblemSet } from './ProblemSet';
-import { isExcludedProblem, withoutBlueBookHeadings } from './excludedProblems';
+import { isExcludedProblem, noteCourseProblem, withoutBlueBookHeadings } from './excludedProblems';
 
 /**
  * LogicModule.readProblems: reads the lines of a problem or work file into the set.
@@ -22,7 +22,8 @@ import { isExcludedProblem, withoutBlueBookHeadings } from './excludedProblems';
  * in name order, duplicates rejected.
  *
  * Problems excluded by the web program (excludedProblems.ts) are left out and kept aside
- * in set.excludedRecords.
+ * in set.excludedRecords. A course file notes its Blue Book problems, so that work copies
+ * that lost the note are left out too.
  *
  * (With the `debug` option the desktop also prints the argument errors of each exercise;
  * that diagnostic output is left out.)
@@ -39,7 +40,10 @@ export function readProblems(reader: ScrambledReader, set: ProblemSet, exercises
       } else if (s.indexOf('#') === 0) {
         set.storedDigest = javaTrim(s.substring(1));
       }
-    } else if (isExcludedProblem(s)) {
+      continue;
+    }
+    if (exercises) noteCourseProblem(s);
+    if (isExcludedProblem(s)) {
       // left out by the web program (excludedProblems.ts), with its Blue Book headings
       set.excludeRecord(s);
       headings = withoutBlueBookHeadings(headings);

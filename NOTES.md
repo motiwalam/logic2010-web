@@ -177,6 +177,17 @@ and work files; the app turns it on (`src/ui/engine/engine.ts`), and it is off b
 the differential tests run the desktop's behaviour. Blue Book records in an imported work
 file are kept aside (`ProblemSet.excludedRecords`): the digest still verifies and saving
 writes them back, so the file still loads in the desktop program with that work.
+A work record is also left out when the course has a Blue Book problem of that name, since
+opening a problem rewrites its record without the note (`noteCourseProblem`).
+
+## Deliberate deviation: opened examples still count as examples
+
+Opening a problem rewrites its work record from the derivation, as the desktop does, which drops
+the course's fields: an example's `options: eg` goes with the rest. The desktop then counts an
+opened example as a problem. The web app's counts (the problem list's count line and the
+progress figures on the home and People pages and the server) take a record as an example when
+it or the course's record of that name has the eg option (`ProblemSet.isExampleProblem`; in
+`ProblemCounts`, `summarizeSet`). `tests/core/openedRecords.test.ts`.
 
 ## Deliberate deviation: notation 2 only
 
@@ -237,8 +248,8 @@ with errors, such as Deriv 1.003Err) and the headings left with nothing under th
 open problem, so finishing one does not make it vanish. It combines with the search, and the
 setting is one for all modules, remembered in the browser (localStorage).
 A row is a worked example when its record has the eg option or the course's record of that name
-has it (`problemRows.ts`), as Delete and the badge decide: a saved copy that lost the option is
-still hidden. While it is on, Next and Previous step through the rows it shows (`nextProblem`), so they do not
+has it (`ProblemSet.isExampleProblem`), as Delete and the badge decide: a saved copy that lost the
+option is still hidden. While it is on, Next and Previous step through the rows it shows (`nextProblem`), so they do not
 open a hidden problem, which would then stay in the list as the open one.
 
 ## Web-only feature: copying a derivation to a problem with the same argument

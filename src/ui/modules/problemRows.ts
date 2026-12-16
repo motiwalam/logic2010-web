@@ -17,11 +17,7 @@ export function problemName(set: ProblemSet, index: number): string {
  * still counts as one.
  */
 function isExample(set: ProblemSet, index: number): boolean {
-  const record = new TaggedRecord(set.getRecordAt(index) ?? '');
-  if (ProblemSet.isExample(record)) return true;
-  const name = record.getName();
-  const course = name == null ? null : set.exercises?.getRecord(name);
-  return course != null && ProblemSet.isExample(new TaggedRecord(course));
+  return ProblemSet.isExampleProblem(new TaggedRecord(set.getRecordAt(index) ?? ''), set.exercises);
 }
 
 function toRows(model: ProblemListModel, rows: ProblemListModel['rows'], set: ProblemSet, counts: ProblemCounts | null): ProblemRow[] {

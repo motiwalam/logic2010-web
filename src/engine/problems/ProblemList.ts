@@ -260,8 +260,8 @@ function isDigit(c: string): boolean {
 }
 
 /**
- * ProblemSearchPanel's counts: which problems count (not worked examples, and among the
- * exercises), and {completed, counted, rows} over given rows.
+ * ProblemSearchPanel's counts: which problems count (not worked examples, even saved copies
+ * that lost the eg option, and among the exercises), and {completed, counted, rows} over given rows.
  */
 export class ProblemCounts {
   readonly counted: boolean[];
@@ -277,7 +277,7 @@ export class ProblemCounts {
       let c = false;
       if (entry != null && entry.name != null) {
         const record = new TaggedRecord(entry.name);
-        c = !ProblemSet.isExample(record) && ProblemSet.lookupName(exercises, record.getName()) != null;
+        c = !ProblemSet.isExampleProblem(record, exercises) && ProblemSet.lookupName(exercises, record.getName()) != null;
       }
       this.counted.push(c);
     }
