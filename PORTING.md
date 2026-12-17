@@ -23,7 +23,7 @@ instructor/developer-only tools, which are replaced by this site's own accounts 
 ## Layout
 
 ```
-data/                 course data, copied from ../logic2010/data (scripts/sync-data.sh)
+data/                 course data, copied from ../logic2010/data (two corrections: NOTES.md)
 src/engine/           the logic engine: a port of the desktop program's non-UI code.
                       Pure TypeScript, no DOM, no React. Runs in the browser and in Node tests.
   util/               Java-compat helpers (java.ts), small generic utilities

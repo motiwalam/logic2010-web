@@ -205,8 +205,7 @@ can be downloaded but not restored.
 
 `data/` differs from the desktop program's data in two places, in both notations. The
 differential fixtures were regenerated from the desktop program over the corrected data.
-`scripts/sync-data.sh` copies the desktop's data over `data/`, so it undoes both: apply them
-again after a sync.
+Copying the desktop's data over `data/` again would undo both.
 
 - `theorems.list`: T78 and T79 were `(P->(Q->R))->((P->Q)<->(P->R))` and
   `(P->(Q->R))->(P&Q<->P&R)`, which are invalid and are not what Deriv 2.078 and 2.079 prove.

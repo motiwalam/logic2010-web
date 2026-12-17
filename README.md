@@ -35,8 +35,8 @@ modules: Symbolization, Parsing, Truth Tables, Derivations, Invalidity and Recog
   problems not completed yet, without worked examples (the open problem stays); Next and Previous follow it; remembered in the browser.
 
 The desktop program lives in the sibling repository `../logic2010`. This version reads the
-same course data files (`data/`, synced with `scripts/sync-data.sh`) and writes the same work
-file format.
+same course data files (`data/`, a copy of its data with the two corrections in `NOTES.md`) and
+writes the same work file format.
 
 ## How it is built
 
