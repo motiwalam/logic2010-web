@@ -201,6 +201,21 @@ Work saved earlier under `syntax2/<file>` was renamed to `<file>`, and notation 
 browser by `WorkspaceStore.migrateLegacyPaths`, which keeps notation 1 files as backups that
 can be downloaded but not restored.
 
+## Deliberate deviation: corrections to the course data
+
+`data/` differs from the desktop program's data in two places, in both notations. The
+differential fixtures were regenerated from the desktop program over the corrected data.
+`scripts/sync-data.sh` copies the desktop's data over `data/`, so it undoes both: apply them
+again after a sync.
+
+- `theorems.list`: T78 and T79 were `(P->(Q->R))->((P->Q)<->(P->R))` and
+  `(P->(Q->R))->(P&Q<->P&R)`, which are invalid and are not what Deriv 2.078 and 2.079 prove.
+  They are now the proved formulas, `(P->(Q<->R))<->((P->Q)<->(P->R))` and
+  `(P->(Q<->R))<->(P&Q<->P&R)`.
+- `derivation-problems.rec`: the `proves:` fields of Deriv 5.050-5.065 had U and E swapped
+  (5.050 derives the exists form, QElim1E, but said QElim1U), so solving one problem enabled the
+  rule its neighbour is meant to prove. Each now names the rule it derives.
+
 ## Web-only feature: Expand (derivations)
 
 The Expand button of the Derivations screen toggles a read-only view of the derivation

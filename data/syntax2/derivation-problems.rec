@@ -6017,97 +6017,97 @@ common-name: Deriv 5.023
 problem: Deriv 5.050
 statement: forall z z=a  .: exists x Fx<->Fa
 end-box:
-proves: QElim1U
+proves: QElim1E
 common-name: Deriv 5.050
 
 problem: Deriv 5.051
 statement: forall z z=a  .: forall x Fx<->Fa
 end-box:
-proves: QElim1E
+proves: QElim1U
 common-name: Deriv 5.051
 
 problem: Deriv 5.052
 statement: forall z (Fz<->z=a)  .: exists x (Fx&Gx)<->Ga
 end-box:
-proves: QElim1UR
+proves: QElim1ER
 common-name: Deriv 5.052
 
 problem: Deriv 5.053
 statement: forall z (Fz<->z=a)  .: forall x (Fx->Gx)<->Ga
 end-box:
-proves: QElim1ER
+proves: QElim1UR
 common-name: Deriv 5.053
 
 problem: Deriv 5.054
 statement: forall z (z=a|z=b)  .: exists x Fx<->Fa|Fb
 end-box:
-proves: QElim2U
+proves: QElim2E
 common-name: Deriv 5.054
 
 problem: Deriv 5.055
 statement: forall z (z=a|z=b)  .: forall x Fx<->Fa&Fb
 end-box:
-proves: QElim2E
+proves: QElim2U
 common-name: Deriv 5.055
 
 problem: Deriv 5.056
 statement: forall z (Fz<->z=a|z=b)  .: exists x (Fx&Gx)<->Ga|Gb
 end-box:
-proves: QElim2UR
+proves: QElim2ER
 common-name: Deriv 5.056
 
 problem: Deriv 5.057
 statement: forall z (Fz<->z=a|z=b)  .: forall x (Fx->Gx)<->Ga&Gb
 end-box:
-proves: QElim2ER
+proves: QElim2UR
 common-name: Deriv 5.057
 
 problem: Deriv 5.058
 statement: forall z (z=a|z=b|z=c)  .: exists x Fx<->Fa|Fb|Fc
 end-box:
-proves: QElim3U
+proves: QElim3E
 common-name: Deriv 5.058
 
 problem: Deriv 5.059
 statement: forall z (z=a|z=b|z=c)  .: forall x Fx<->Fa&Fb&Fc
 end-box:
-proves: QElim3E
+proves: QElim3U
 common-name: Deriv 5.059
 
 problem: Deriv 5.060
 statement: forall z (Fz<->z=a|z=b|z=c)  .: exists x (Fx&Gx)<->Ga|Gb|Gc
 end-box:
-proves: QElim3UR
+proves: QElim3ER
 common-name: Deriv 5.060
 
 problem: Deriv 5.061
 statement: forall z (Fz<->z=a|z=b|z=c)  .: forall x (Fx->Gx)<->Ga&Gb&Gc
 end-box:
-proves: QElim3ER
+proves: QElim3UR
 common-name: Deriv 5.061
 
 problem: Deriv 5.062
 statement: forall z (z=a|z=b|z=c|z=d)  .: exists x Fx<->Fa|Fb|Fc|Fd
 end-box:
-proves: QElim4U
+proves: QElim4E
 common-name: Deriv 5.062
 
 problem: Deriv 5.063
 statement: forall z (z=a|z=b|z=c|z=d)  .: forall x Fx<->Fa&Fb&Fc&Fd
 end-box:
-proves: QElim4E
+proves: QElim4U
 common-name: Deriv 5.063
 
 problem: Deriv 5.064
 statement: forall z (Fz<->z=a|z=b|z=c|z=d)  .: exists x (Fx&Gx)<->Ga|Gb|Gc|Gd
 end-box:
-proves: QElim4UR
+proves: QElim4ER
 common-name: Deriv 5.064
 
 problem: Deriv 5.065
 statement: forall z (Fz<->z=a|z=b|z=c|z=d)  .: forall x (Fx->Gx)<->Ga&Gb&Gc&Gd
 end-box:
-proves: QElim4ER
+proves: QElim4UR
 common-name: Deriv 5.065
 
 problem: Deriv 5.301 T301
